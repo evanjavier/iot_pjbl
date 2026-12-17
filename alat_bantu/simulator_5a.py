@@ -13,6 +13,7 @@ import hashlib
 import json
 import logging
 import random
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -57,6 +58,7 @@ class Device5ASimulator:
 
         self._active_offer: Optional[Dict[str, Any]] = None
         self._chunks: Dict[int, bytes] = {}
+        self._connected_event = threading.Event()
         self._client = create_mqtt_client(
             client_id=f"sim5a_{device_id}_{uuid.uuid4().hex[:6]}",
             username=username,
@@ -90,6 +92,7 @@ class Device5ASimulator:
     def _on_connect(self, client, userdata, flags, reason_code, properties=None):
         if reason_code == 0:
             client.subscribe([(self._topic("ota/offer"), 1), (self._topic("ota/chunk"), 1)])
+            self._connected_event.set()
             self.publish_online(True, "startup")
             self.publish_ota_status("cmp-init", "IDLE")
 
@@ -205,10 +208,10 @@ class Device5ASimulator:
             ),
         )
 
-    def connect(self) -> None:
+    def connect(self, timeout: float = 10.0) -> bool:
         self._client.connect(self.host, self.port, keepalive=15)
         self._client.loop_start()
-        time.sleep(0.3)
+        return self._connected_event.wait(timeout=timeout)
 
     def graceful_shutdown(self) -> None:
         self.publish_online(False, "shutdown")

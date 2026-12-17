@@ -164,7 +164,7 @@ def _increment_counter(
         INSERT INTO penghitung_penerimaan (device_id, jam_utc, synthetic, {col})
         VALUES (?, ?, ?, 1)
         ON CONFLICT(device_id, jam_utc, synthetic)
-        DO UPDATE SET {col} = {col} + 1
+        DO UPDATE SET {col} = penghitung_penerimaan.{col} + 1
         """,
         (device_id, jam_utc, synthetic),
     )

@@ -446,34 +446,7 @@
       "state": "OFFERED",
       "status_kampanye": "BERHASIL",
       "target_device_id": "esp32-node-01",
-      "ts_dibuat": "2026-12-17T17:19:22.375Z",
-      "ts_selesai": "2026-12-17T09:10:12.000Z"
-    },
-    {
-      "campaign_id": "cmp-hist-ok",
-      "durasi_detik": 8.0,
-      "state": "DOWNLOADING",
-      "status_kampanye": "BERHASIL",
-      "target_device_id": "esp32-node-01",
-      "ts_dibuat": "2026-12-17T17:19:22.375Z",
-      "ts_selesai": "2026-12-17T09:10:12.000Z"
-    },
-    {
-      "campaign_id": "cmp-hist-ok",
-      "durasi_detik": 4.0,
-      "state": "VERIFYING",
-      "status_kampanye": "BERHASIL",
-      "target_device_id": "esp32-node-01",
-      "ts_dibuat": "2026-12-17T17:19:22.375Z",
-      "ts_selesai": "2026-12-17T09:10:12.000Z"
-    },
-    {
-      "campaign_id": "cmp-hist-ok",
-      "durasi_detik": null,
-      "state": "CONFIRMED",
-      "status_kampanye": "BERHASIL",
-      "target_device_id": "esp32-node-01",
-      "ts_dibuat": "2026-12-17T17:19:22.375Z",
+      "ts_dibuat": "2026-12-17T18:48:01.222Z",
       "ts_selesai": "2026-12-17T09:10:12.000Z"
     },
     {
@@ -482,8 +455,35 @@
       "state": "OFFERED",
       "status_kampanye": "ROLLBACK",
       "target_device_id": "esp32-node-02",
-      "ts_dibuat": "2026-12-17T17:19:22.389Z",
+      "ts_dibuat": "2026-12-17T18:48:01.222Z",
       "ts_selesai": "2026-12-17T09:12:00.000Z"
+    },
+    {
+      "campaign_id": "cmp-hist-ok",
+      "durasi_detik": 8.0,
+      "state": "DOWNLOADING",
+      "status_kampanye": "BERHASIL",
+      "target_device_id": "esp32-node-01",
+      "ts_dibuat": "2026-12-17T18:48:01.222Z",
+      "ts_selesai": "2026-12-17T09:10:12.000Z"
+    },
+    {
+      "campaign_id": "cmp-hist-ok",
+      "durasi_detik": 4.0,
+      "state": "VERIFYING",
+      "status_kampanye": "BERHASIL",
+      "target_device_id": "esp32-node-01",
+      "ts_dibuat": "2026-12-17T18:48:01.222Z",
+      "ts_selesai": "2026-12-17T09:10:12.000Z"
+    },
+    {
+      "campaign_id": "cmp-hist-ok",
+      "durasi_detik": null,
+      "state": "CONFIRMED",
+      "status_kampanye": "BERHASIL",
+      "target_device_id": "esp32-node-01",
+      "ts_dibuat": "2026-12-17T18:48:01.222Z",
+      "ts_selesai": "2026-12-17T09:10:12.000Z"
     },
     {
       "campaign_id": "cmp-hist-fail",
@@ -491,7 +491,7 @@
       "state": "ROLLED_BACK",
       "status_kampanye": "ROLLBACK",
       "target_device_id": "esp32-node-02",
-      "ts_dibuat": "2026-12-17T17:19:22.389Z",
+      "ts_dibuat": "2026-12-17T18:48:01.222Z",
       "ts_selesai": "2026-12-17T09:12:00.000Z"
     }
   ],
