@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from platform.basisdata.db import init_db, session
+from platform.basisdata.db import get_db_path, init_db, session
 from platform.ingestion.ingestor import MQTTIngestor
 from platform.ota_server.chunker import OTADispatcher
 from platform.ota_server.monitor import get_ota_overview
@@ -56,13 +56,15 @@ def create_app(
     mqtt_host: Optional[str] = None,
     mqtt_port: Optional[int] = None,
     firmware_dir: Optional[Path] = None,
+    init_on_create: bool = True,
 ) -> FastAPI:
-    resolved_db = init_db(db_path)
+    resolved_db = init_db(db_path) if init_on_create else get_db_path(db_path)
     m_host = mqtt_host or os.getenv("MQTT_HOST", "127.0.0.1")
     m_port = mqtt_port or int(os.getenv("MQTT_PORT", "1883"))
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        init_db(resolved_db)
         ingestor: Optional[MQTTIngestor] = None
         if os.getenv("RUN_INGESTOR_IN_WEB", "false").lower() == "true":
             ingestor = MQTTIngestor(
@@ -324,4 +326,4 @@ def create_app(
     return app
 
 
-app = create_app()
+app = create_app(init_on_create=False)
