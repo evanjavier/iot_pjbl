@@ -1,0 +1,5 @@
+device_id,jam_utc,diterima,ditolak,duplikat
+esp32-node-01,2026-12-17T08:00:00Z,15,1,1
+esp32-node-02,2026-12-17T08:00:00Z,15,0,0
+esp32-node-01,2026-12-17T09:00:00Z,5,0,0
+esp32-node-02,2026-12-17T09:00:00Z,1,0,0

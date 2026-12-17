@@ -1,0 +1,327 @@
+"""Aplikasi web & REST API Dasbor Pemantauan Kelas 5C (D1-D6 + Registri/Kampanye OTA)."""
+
+from __future__ import annotations
+
+import os
+import threading
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from platform.basisdata.db import init_db, session
+from platform.ingestion.ingestor import MQTTIngestor
+from platform.ota_server.chunker import OTADispatcher
+from platform.ota_server.monitor import get_ota_overview
+from platform.ota_server.registri import list_firmware, register_firmware
+
+load_dotenv()
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+class CreateCampaignRequest(BaseModel):
+    firmware_id: int
+    device_id: str
+    tenant: str = "kelas5"
+    chunk_size_byte: int = 512
+    timeout_unduh_s: int = 120
+    rate_limit_ms: int = 30
+    kirim_mqtt: bool = True
+
+
+def _range_cutoff(rentang: str) -> Optional[str]:
+    now = datetime.now(timezone.utc)
+    mapping = {
+        "15m": timedelta(minutes=15),
+        "1h": timedelta(hours=1),
+        "6h": timedelta(hours=6),
+        "24h": timedelta(hours=24),
+        "7d": timedelta(days=7),
+    }
+    delta = mapping.get(rentang)
+    if delta is None:
+        return None
+    return (now - delta).strftime("%Y-%m-%dT%H:%M:%S") + "Z"
+
+
+def create_app(
+    db_path: Optional[Path | str] = None,
+    mqtt_host: Optional[str] = None,
+    mqtt_port: Optional[int] = None,
+    firmware_dir: Optional[Path] = None,
+) -> FastAPI:
+    resolved_db = init_db(db_path)
+    m_host = mqtt_host or os.getenv("MQTT_HOST", "127.0.0.1")
+    m_port = mqtt_port or int(os.getenv("MQTT_PORT", "1883"))
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        ingestor: Optional[MQTTIngestor] = None
+        if os.getenv("RUN_INGESTOR_IN_WEB", "false").lower() == "true":
+            ingestor = MQTTIngestor(
+                host=m_host,
+                port=m_port,
+                db_path=resolved_db,
+                username=os.getenv("MQTT_USERNAME"),
+                password=os.getenv("MQTT_PASSWORD"),
+                use_tls=os.getenv("MQTT_USE_TLS", "false").lower() == "true",
+            )
+            ingestor.start(wait_timeout=10.0)
+        try:
+            yield
+        finally:
+            if ingestor is not None:
+                ingestor.stop()
+
+    app = FastAPI(title="Dasbor Platform IoT Kelas 5C", version="1.0.0", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    @app.get("/healthz")
+    def healthz():
+        return {"status": "ok"}
+
+    @app.get("/", response_class=HTMLResponse)
+    def index():
+        return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+
+    # D1 & D2: Daftar perangkat dengan 3 keadaan + versi FW dari telemetri
+    @app.get("/api/perangkat")
+    def api_perangkat():
+        with session(resolved_db) as conn:
+            rows = conn.execute(
+                """
+                SELECT p.device_id, p.tenant, p.nama, p.status_koneksi, p.alasan_luring,
+                       p.fw_versi_telemetri, p.terakhir_terlihat, p.ts_ubah_status,
+                       (SELECT t.fw_version FROM telemetri t
+                        WHERE t.device_id = p.device_id
+                        ORDER BY t.ts_efektif DESC, t.id DESC LIMIT 1) AS fw_telemetri_terakhir
+                FROM perangkat p
+                ORDER BY p.device_id ASC
+                """
+            ).fetchall()
+            items = []
+            for r in rows:
+                d = dict(r)
+                # Pastikan D2 mengambil dari telemetri, bukan dari registri unggahan
+                d["fw_versi_aktif"] = d.get("fw_telemetri_terakhir") or d.get("fw_versi_telemetri") or "-"
+                items.append(d)
+        return {"perangkat": items}
+
+    # D3: Deret waktu hasil inferensi per perangkat dengan penyaring rentang waktu
+    @app.get("/api/telemetri/inferensi")
+    def api_inferensi(
+        device_id: Optional[str] = Query(default=None),
+        rentang: str = Query(default="24h", pattern="^(15m|1h|6h|24h|7d|semua)$"),
+        exclude_synthetic: bool = Query(default=True),
+        limit: int = Query(default=200, ge=1, le=2000),
+    ):
+        cutoff = _range_cutoff(rentang)
+        clauses = ["subtopik = 'telemetry/inference'"]
+        params: list[Any] = []
+        if device_id:
+            clauses.append("device_id = ?")
+            params.append(device_id)
+        if cutoff:
+            clauses.append("ts_efektif >= ?")
+            params.append(cutoff)
+        if exclude_synthetic:
+            clauses.append("synthetic = 0")
+
+        where_sql = " AND ".join(clauses)
+        params.append(limit)
+        with session(resolved_db) as conn:
+            rows = conn.execute(
+                f"""
+                SELECT id, device_id, ts_efektif, fw_version, mode, synthetic,
+                       label_inferensi, nilai_inferensi, skor_kepercayaan, latensi_ms, di_luar_rentang
+                FROM telemetri
+                WHERE {where_sql}
+                ORDER BY ts_efektif DESC, id DESC
+                LIMIT ?
+                """,
+                params,
+            ).fetchall()
+        data = [dict(r) for r in rows]
+        data.reverse()
+        return {"data": data, "jumlah": len(data)}
+
+    # D4: Kemajuan kampanye OTA & deteksi mandek + riwayat kampanye gagal
+    @app.get("/api/ota/ringkasan")
+    def api_ota_ringkasan(stall_threshold_s: Optional[int] = Query(default=None, ge=1)):
+        return get_ota_overview(stall_threshold_s=stall_threshold_s, db_path=resolved_db)
+
+    # D5: Penghitung kesehatan penerimaan + surat mati
+    @app.get("/api/kesehatan/penerimaan")
+    def api_kesehatan_penerimaan(exclude_synthetic: bool = Query(default=False)):
+        syn_filter = "WHERE synthetic = 0" if exclude_synthetic else ""
+        with session(resolved_db) as conn:
+            totals = conn.execute(
+                f"""
+                SELECT COALESCE(SUM(diterima), 0) AS total_diterima,
+                       COALESCE(SUM(ditolak), 0) AS total_ditolak,
+                       COALESCE(SUM(duplikat), 0) AS total_duplikat
+                FROM penghitung_penerimaan
+                {syn_filter}
+                """
+            ).fetchone()
+            per_device = [
+                dict(r)
+                for r in conn.execute(
+                    f"""
+                    SELECT device_id,
+                           SUM(diterima) AS diterima,
+                           SUM(ditolak) AS ditolak,
+                           SUM(duplikat) AS duplikat
+                    FROM penghitung_penerimaan
+                    {syn_filter}
+                    GROUP BY device_id
+                    ORDER BY device_id ASC
+                    """
+                ).fetchall()
+            ]
+            per_hour = [
+                dict(r)
+                for r in conn.execute(
+                    f"""
+                    SELECT jam_utc,
+                           SUM(diterima) AS diterima,
+                           SUM(ditolak) AS ditolak,
+                           SUM(duplikat) AS duplikat
+                    FROM penghitung_penerimaan
+                    {syn_filter}
+                    GROUP BY jam_utc
+                    ORDER BY jam_utc DESC
+                    LIMIT 24
+                    """
+                ).fetchall()
+            ]
+            dead_letters = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT id, topik, device_id_topik, alasan_penolakan, detail, ukuran_byte, ts_terima
+                    FROM surat_mati
+                    ORDER BY id DESC
+                    LIMIT 50
+                    """
+                ).fetchall()
+            ]
+
+        tot = dict(totals)
+        total_masuk = tot["total_diterima"] + tot["total_ditolak"] + tot["total_duplikat"]
+        laju_tolak = round((tot["total_ditolak"] / total_masuk) * 100.0, 2) if total_masuk > 0 else 0.0
+        laju_dup = round((tot["total_duplikat"] / total_masuk) * 100.0, 2) if total_masuk > 0 else 0.0
+        return {
+            "ringkasan": {
+                **tot,
+                "total_masuk": total_masuk,
+                "laju_penolakan_persen": laju_tolak,
+                "laju_duplikat_persen": laju_dup,
+            },
+            "per_perangkat": per_device,
+            "per_jam": list(reversed(per_hour)),
+            "surat_mati": dead_letters,
+        }
+
+    # D6: Daftar alarm aktif dan riwayatnya
+    @app.get("/api/alarm")
+    def api_alarm(limit: int = Query(default=100, ge=1, le=500)):
+        with session(resolved_db) as conn:
+            rows = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT id, device_id, tenant, ts_efektif, kode_kejadian, tingkat, pesan, aktif, diakui
+                    FROM kejadian
+                    WHERE subtopik = 'event/alarm'
+                    ORDER BY ts_efektif DESC, id DESC
+                    LIMIT ?
+                    """,
+                    (limit,),
+                ).fetchall()
+            ]
+        aktif = [r for r in rows if r["aktif"] == 1 and r["diakui"] == 0]
+        return {"alarm_aktif": aktif, "riwayat": rows}
+
+    @app.post("/api/alarm/{alarm_id}/akui")
+    def api_akui_alarm(alarm_id: int):
+        with session(resolved_db) as conn:
+            cur = conn.execute("UPDATE kejadian SET diakui = 1 WHERE id = ? AND subtopik = 'event/alarm'", (alarm_id,))
+            if cur.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Alarm tidak ditemukan")
+        return {"status": "diakui", "id": alarm_id}
+
+    # Registri Firmware & Pembuatan Kampanye OTA
+    @app.get("/api/firmware")
+    def api_list_firmware():
+        return {"firmware": list_firmware(resolved_db)}
+
+    @app.post("/api/firmware/upload")
+    async def api_upload_firmware(
+        fw_version: str = Form(...),
+        fw_version_code: int = Form(...),
+        catatan_perubahan: str = Form(""),
+        file: UploadFile = File(...),
+    ):
+        content = await file.read()
+        if not content:
+            raise HTTPException(status_code=400, detail="Berkas biner kosong")
+        fw = register_firmware(
+            fw_version=fw_version,
+            fw_version_code=fw_version_code,
+            filename=file.filename or "firmware.bin",
+            binary_bytes=content,
+            catatan_perubahan=catatan_perubahan,
+            db_path=resolved_db,
+            firmware_dir=firmware_dir,
+        )
+        return {"firmware": fw}
+
+    @app.post("/api/ota/kampanye")
+    def api_buat_kampanye(req: CreateCampaignRequest):
+        dispatcher = OTADispatcher(
+            mqtt_host=m_host,
+            mqtt_port=m_port,
+            db_path=resolved_db,
+            username=os.getenv("MQTT_USERNAME"),
+            password=os.getenv("MQTT_PASSWORD"),
+            use_tls=os.getenv("MQTT_USE_TLS", "false").lower() == "true",
+        )
+        try:
+            created = dispatcher.create_campaign(
+                firmware_id=req.firmware_id,
+                device_id=req.device_id,
+                tenant=req.tenant,
+                chunk_size_byte=req.chunk_size_byte,
+                timeout_unduh_s=req.timeout_unduh_s,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+        if req.kirim_mqtt:
+            t = threading.Thread(
+                target=dispatcher.publish_campaign,
+                args=(created["manifest"], Path(created["firmware"]["path_biner"]), req.rate_limit_ms),
+                daemon=True,
+            )
+            t.start()
+
+        return {"manifest": created["manifest"]}
+
+    return app
+
+
+app = create_app()

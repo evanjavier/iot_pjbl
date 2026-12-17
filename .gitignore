@@ -1,0 +1,32 @@
+# Virtual environment & cache
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment & credentials (ATURAN EMAS: jangan pernah commit kredensial!)
+.env
+*.pem
+*.key
+*.crt
+konfigurasi.yaml
+platform/broker/passwd
+platform/broker/acl.conf
+
+# Runtime databases & binary artifacts
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Temporary LaTeX / build files
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+laporan_otomatis/templat/nilai.tex

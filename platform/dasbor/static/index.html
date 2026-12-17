@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dasbor Platform IoT — Kelas 5C</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Platform Pemantauan &amp; OTA IoT — Kelas 5C</h1>
+      <p class="subtitle">Integrasi Broker MQTT v1.0 (5A &harr; 5C) &bull; Pembaruan otomatis setiap 3 detik</p>
+    </div>
+    <div class="controls">
+      <label class="toggle">
+        <input type="checkbox" id="chkExcludeSynthetic" checked />
+        <span>Saring data sintetis (<code>synthetic=true</code>)</span>
+      </label>
+      <button id="btnRefresh" class="btn btn-secondary">Muat Ulang</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- D5: Ringkasan Kesehatan Penerimaan -->
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <span class="kpi-label">Perangkat Daring (D1)</span>
+        <strong class="kpi-value" id="kpiOnline">0 / 0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Pesan Diterima (D5)</span>
+        <strong class="kpi-value text-ok" id="kpiAccepted">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Ditolak / Surat Mati (D5)</span>
+        <strong class="kpi-value text-danger" id="kpiRejected">0 (0%)</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Duplikat QoS 1 (D5)</span>
+        <strong class="kpi-value text-warn" id="kpiDuplicate">0 (0%)</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Alarm Aktif (D6)</span>
+        <strong class="kpi-value text-danger" id="kpiAlarms">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">OTA Mandek (D4)</span>
+        <strong class="kpi-value text-warn" id="kpiStalled">0</strong>
+      </article>
+    </section>
+
+    <!-- D1 & D2: Daftar Perangkat 3 Keadaan & Versi FW dari Telemetri -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>D1 &amp; D2 — Status Perangkat (3 Keadaan) &amp; Versi Firmware Telemetri</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Device ID</th>
+              <th>Tenant</th>
+              <th>Status Koneksi (D1)</th>
+              <th>Alasan Luring</th>
+              <th>Versi FW Telemetri (D2)</th>
+              <th>Terakhir Terlihat</th>
+            </tr>
+          </thead>
+          <tbody id="tblDevices"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- D3: Deret Waktu Inferensi -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>D3 — Deret Waktu Inferensi Perangkat</h2>
+        <div class="filter-bar">
+          <select id="selDeviceFilter">
+            <option value="">Semua Perangkat</option>
+          </select>
+          <select id="selTimeRange">
+            <option value="15m">15 Menit Terakhir</option>
+            <option value="1h">1 Jam Terakhir</option>
+            <option value="6h">6 Jam Terakhir</option>
+            <option value="24h" selected>24 Jam Terakhir</option>
+            <option value="semua">Semua Data</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-box">
+        <svg id="inferenceChart" viewBox="0 0 900 220" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu Efektif</th>
+              <th>Device ID</th>
+              <th>Label</th>
+              <th>Nilai</th>
+              <th>Kepercayaan</th>
+              <th>Latensi (ms)</th>
+              <th>Mode</th>
+              <th>Rentang (V8)</th>
+            </tr>
+          </thead>
+          <tbody id="tblInference"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- D4: Kampanye OTA & Registri Firmware -->
+    <section class="grid-2">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>D4 — Kampanye OTA Aktif &amp; Deteksi Mandek</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campaign ID</th>
+                <th>Device</th>
+                <th>Target FW</th>
+                <th>Keadaan (10-State)</th>
+                <th>Potongan</th>
+                <th>Lama di State</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tblOta"></tbody>
+          </table>
+        </div>
+        <h3 class="subhead">Riwayat Kampanye Gagal / Rollback</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campaign ID</th>
+                <th>Device</th>
+                <th>Status</th>
+                <th>Alasan Gagal</th>
+              </tr>
+            </thead>
+            <tbody id="tblOtaFailed"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Server OTA — Unggah Firmware &amp; Mulai Kampanye</h2>
+        </div>
+        <form id="formUploadFw" class="form-grid">
+          <input type="text" id="fwVersion" placeholder="Versi FW (mis. 1.1.0)" required />
+          <input type="number" id="fwCode" placeholder="Kode Versi (mis. 10100)" required />
+          <input type="text" id="fwNotes" placeholder="Catatan perubahan" />
+          <input type="file" id="fwFile" required />
+          <button type="submit" class="btn btn-primary">Unggah ke Registri</button>
+        </form>
+        <div id="fwMsg" class="status-msg"></div>
+
+        <form id="formStartOta" class="form-grid" style="margin-top: 14px;">
+          <select id="otaFwSelect" required></select>
+          <input type="text" id="otaDeviceId" placeholder="Device ID (mis. esp32-node-01)" required />
+          <input type="text" id="otaTenant" value="kelas5" placeholder="Tenant" required />
+          <button type="submit" class="btn btn-primary">Luncurkan Kampanye OTA</button>
+        </form>
+        <div id="otaMsg" class="status-msg"></div>
+      </section>
+    </section>
+
+    <!-- D6 & D5 Dead-Letter -->
+    <section class="grid-2">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>D6 — Daftar Alarm Aktif &amp; Riwayat</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Device</th>
+                <th>Kode</th>
+                <th>Tingkat</th>
+                <th>Pesan</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tblAlarms"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>D5 — Log Surat Mati (Dead-Letter V1–V6)</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Topik</th>
+                <th>Alasan Penolakan</th>
+                <th>Ukuran</th>
+              </tr>
+            </thead>
+            <tbody id="tblDeadLetter"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

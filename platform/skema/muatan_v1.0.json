@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://iot5.kelas5c.local/skema/muatan_v1.0.json",
+  "title": "Skema Muatan MQTT IoT5 Kelas 5C v1.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "device_id",
+    "tenant",
+    "msg_id",
+    "ts",
+    "ts_sync",
+    "mode",
+    "synthetic",
+    "fw_version"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "device_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "tenant": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "msg_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "ts": { "type": "string", "minLength": 10 },
+    "ts_sync": { "type": "boolean" },
+    "mode": { "type": "string", "enum": ["live", "replay"] },
+    "synthetic": { "type": "boolean" },
+    "fw_version": { "type": "string", "minLength": 1, "maxLength": 32 }
+  },
+  "$defs": {
+    "telemetry/inference": {
+      "type": "object",
+      "required": ["label", "confidence", "value", "latency_ms"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "confidence": { "type": "number" },
+        "value": { "type": "number" },
+        "latency_ms": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 16 },
+        "model_version": { "type": "string", "maxLength": 32 }
+      },
+      "ranges": {
+        "confidence": [0.0, 1.0],
+        "value": [-50.0, 200.0],
+        "latency_ms": [0.0, 60000.0]
+      }
+    },
+    "telemetry/raw": {
+      "type": "object",
+      "required": ["sensors"],
+      "properties": {
+        "sensors": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": "number" }
+        }
+      },
+      "sensor_ranges": {
+        "temperature_c": [-40.0, 125.0],
+        "humidity_pct": [0.0, 100.0],
+        "vibration_rms": [0.0, 50.0],
+        "voltage_v": [0.0, 24.0]
+      }
+    },
+    "telemetry/health": {
+      "type": "object",
+      "required": ["uptime_s", "free_heap_byte", "rssi_dbm"],
+      "properties": {
+        "uptime_s": { "type": "integer", "minimum": 0 },
+        "free_heap_byte": { "type": "integer", "minimum": 0 },
+        "rssi_dbm": { "type": "number" },
+        "cpu_pct": { "type": "number" },
+        "temp_mcu_c": { "type": "number" }
+      },
+      "ranges": {
+        "rssi_dbm": [-120.0, 0.0],
+        "cpu_pct": [0.0, 100.0],
+        "temp_mcu_c": [-40.0, 125.0]
+      }
+    },
+    "event/alarm": {
+      "type": "object",
+      "required": ["alarm_code", "severity", "message", "active"],
+      "properties": {
+        "alarm_code": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "message": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "active": { "type": "boolean" }
+      }
+    },
+    "state/online": {
+      "type": "object",
+      "required": ["online", "alasan"],
+      "properties": {
+        "online": { "type": "boolean" },
+        "alasan": { "type": "string", "enum": ["startup", "heartbeat", "shutdown", "will"] }
+      }
+    },
+    "ota/status": {
+      "type": "object",
+      "required": ["campaign_id", "state"],
+      "properties": {
+        "campaign_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "state": {
+          "type": "string",
+          "enum": [
+            "IDLE",
+            "OFFERED",
+            "DOWNLOADING",
+            "VERIFYING",
+            "READY_TO_BOOT",
+            "REBOOTING",
+            "SELF_TEST",
+            "CONFIRMED",
+            "FAILED",
+            "ROLLED_BACK"
+          ]
+        },
+        "chunks_received": { "type": "integer", "minimum": 0 },
+        "chunk_total": { "type": "integer", "minimum": 0 },
+        "error_code": { "type": ["string", "null"], "maxLength": 64 },
+        "error_message": { "type": ["string", "null"], "maxLength": 256 }
+      }
+    },
+    "ota/ack": {
+      "type": "object",
+      "required": ["campaign_id", "chunk_index", "status"],
+      "properties": {
+        "campaign_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "chunk_index": { "type": "integer", "minimum": 0 },
+        "status": { "type": "string", "enum": ["ok", "nack", "hash_mismatch"] }
+      }
+    }
+  }
+}

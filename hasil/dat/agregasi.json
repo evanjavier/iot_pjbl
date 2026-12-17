@@ -1,0 +1,696 @@
+{
+  "inferensi": [
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "anomali",
+      "nilai_inferensi": 25.0,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:00:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "anomali",
+      "nilai_inferensi": 28.0,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:00:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 25.4,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:02:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 28.3,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:02:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 25.8,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:04:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 28.6,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:04:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 26.2,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:06:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "anomali",
+      "nilai_inferensi": 28.9,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:06:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "anomali",
+      "nilai_inferensi": 26.6,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:08:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 29.2,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:08:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 27.0,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:10:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 29.5,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:10:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 27.4,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:12:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "anomali",
+      "nilai_inferensi": 29.8,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:12:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 27.8,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:14:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 30.1,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:14:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "anomali",
+      "nilai_inferensi": 28.2,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:16:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 30.4,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:16:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 28.6,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:18:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "anomali",
+      "nilai_inferensi": 30.7,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:18:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 29.0,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:20:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 31.0,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:20:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 29.4,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:22:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 31.3,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:22:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "anomali",
+      "nilai_inferensi": 29.8,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:24:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "anomali",
+      "nilai_inferensi": 31.6,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:24:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 30.2,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:26:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 31.9,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:26:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 30.6,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:28:00.000Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "di_luar_rentang": 0,
+      "label_inferensi": "normal",
+      "nilai_inferensi": 32.2,
+      "skor_kepercayaan": 0.92,
+      "ts_efektif": "2026-12-17T08:28:00.000Z"
+    }
+  ],
+  "jumlah_baris": {
+    "episode_luring": 1,
+    "inferensi": 30,
+    "latensi": 30,
+    "ota_baris": 6,
+    "penerimaan": 4
+  },
+  "ketersediaan_episode": [
+    {
+      "alasan": "shutdown",
+      "device_id": "esp32-node-01",
+      "durasi_detik": 300.0,
+      "mulai_ts": "2026-12-17T09:00:00.000Z",
+      "selesai_ts": "2026-12-17T09:05:00.000Z"
+    }
+  ],
+  "latensi": [
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 22.0,
+      "ts_efektif": "2026-12-17T08:00:00.000Z",
+      "ts_terima": "2026-12-17T08:00:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 23.1,
+      "ts_efektif": "2026-12-17T08:02:00.000Z",
+      "ts_terima": "2026-12-17T08:02:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 24.2,
+      "ts_efektif": "2026-12-17T08:04:00.000Z",
+      "ts_terima": "2026-12-17T08:04:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 25.3,
+      "ts_efektif": "2026-12-17T08:06:00.000Z",
+      "ts_terima": "2026-12-17T08:06:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 26.4,
+      "ts_efektif": "2026-12-17T08:08:00.000Z",
+      "ts_terima": "2026-12-17T08:08:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 27.5,
+      "ts_efektif": "2026-12-17T08:10:00.000Z",
+      "ts_terima": "2026-12-17T08:10:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 28.6,
+      "ts_efektif": "2026-12-17T08:12:00.000Z",
+      "ts_terima": "2026-12-17T08:12:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 29.700000000000003,
+      "ts_efektif": "2026-12-17T08:14:00.000Z",
+      "ts_terima": "2026-12-17T08:14:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 30.8,
+      "ts_efektif": "2026-12-17T08:16:00.000Z",
+      "ts_terima": "2026-12-17T08:16:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 31.9,
+      "ts_efektif": "2026-12-17T08:18:00.000Z",
+      "ts_terima": "2026-12-17T08:18:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 33.0,
+      "ts_efektif": "2026-12-17T08:20:00.000Z",
+      "ts_terima": "2026-12-17T08:20:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 34.1,
+      "ts_efektif": "2026-12-17T08:22:00.000Z",
+      "ts_terima": "2026-12-17T08:22:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 35.2,
+      "ts_efektif": "2026-12-17T08:24:00.000Z",
+      "ts_terima": "2026-12-17T08:24:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 36.3,
+      "ts_efektif": "2026-12-17T08:26:00.000Z",
+      "ts_terima": "2026-12-17T08:26:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 37.400000000000006,
+      "ts_efektif": "2026-12-17T08:28:00.000Z",
+      "ts_terima": "2026-12-17T08:28:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 40.0,
+      "ts_efektif": "2026-12-17T08:00:00.000Z",
+      "ts_terima": "2026-12-17T08:00:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 41.5,
+      "ts_efektif": "2026-12-17T08:02:00.000Z",
+      "ts_terima": "2026-12-17T08:02:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 43.0,
+      "ts_efektif": "2026-12-17T08:04:00.000Z",
+      "ts_terima": "2026-12-17T08:04:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 44.5,
+      "ts_efektif": "2026-12-17T08:06:00.000Z",
+      "ts_terima": "2026-12-17T08:06:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 46.0,
+      "ts_efektif": "2026-12-17T08:08:00.000Z",
+      "ts_terima": "2026-12-17T08:08:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 47.5,
+      "ts_efektif": "2026-12-17T08:10:00.000Z",
+      "ts_terima": "2026-12-17T08:10:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 49.0,
+      "ts_efektif": "2026-12-17T08:12:00.000Z",
+      "ts_terima": "2026-12-17T08:12:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 50.5,
+      "ts_efektif": "2026-12-17T08:14:00.000Z",
+      "ts_terima": "2026-12-17T08:14:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 52.0,
+      "ts_efektif": "2026-12-17T08:16:00.000Z",
+      "ts_terima": "2026-12-17T08:16:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 53.5,
+      "ts_efektif": "2026-12-17T08:18:00.000Z",
+      "ts_terima": "2026-12-17T08:18:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 55.0,
+      "ts_efektif": "2026-12-17T08:20:00.000Z",
+      "ts_terima": "2026-12-17T08:20:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 56.5,
+      "ts_efektif": "2026-12-17T08:22:00.000Z",
+      "ts_terima": "2026-12-17T08:22:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 58.0,
+      "ts_efektif": "2026-12-17T08:24:00.000Z",
+      "ts_terima": "2026-12-17T08:24:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 59.5,
+      "ts_efektif": "2026-12-17T08:26:00.000Z",
+      "ts_terima": "2026-12-17T08:26:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 61.0,
+      "ts_efektif": "2026-12-17T08:28:00.000Z",
+      "ts_terima": "2026-12-17T08:28:00Z"
+    }
+  ],
+  "ota_baris": [
+    {
+      "campaign_id": "cmp-hist-ok",
+      "durasi_detik": 0.0,
+      "state": "OFFERED",
+      "status_kampanye": "BERHASIL",
+      "target_device_id": "esp32-node-01",
+      "ts_dibuat": "2026-12-17T17:19:22.375Z",
+      "ts_selesai": "2026-12-17T09:10:12.000Z"
+    },
+    {
+      "campaign_id": "cmp-hist-ok",
+      "durasi_detik": 8.0,
+      "state": "DOWNLOADING",
+      "status_kampanye": "BERHASIL",
+      "target_device_id": "esp32-node-01",
+      "ts_dibuat": "2026-12-17T17:19:22.375Z",
+      "ts_selesai": "2026-12-17T09:10:12.000Z"
+    },
+    {
+      "campaign_id": "cmp-hist-ok",
+      "durasi_detik": 4.0,
+      "state": "VERIFYING",
+      "status_kampanye": "BERHASIL",
+      "target_device_id": "esp32-node-01",
+      "ts_dibuat": "2026-12-17T17:19:22.375Z",
+      "ts_selesai": "2026-12-17T09:10:12.000Z"
+    },
+    {
+      "campaign_id": "cmp-hist-ok",
+      "durasi_detik": null,
+      "state": "CONFIRMED",
+      "status_kampanye": "BERHASIL",
+      "target_device_id": "esp32-node-01",
+      "ts_dibuat": "2026-12-17T17:19:22.375Z",
+      "ts_selesai": "2026-12-17T09:10:12.000Z"
+    },
+    {
+      "campaign_id": "cmp-hist-fail",
+      "durasi_detik": 0.0,
+      "state": "OFFERED",
+      "status_kampanye": "ROLLBACK",
+      "target_device_id": "esp32-node-02",
+      "ts_dibuat": "2026-12-17T17:19:22.389Z",
+      "ts_selesai": "2026-12-17T09:12:00.000Z"
+    },
+    {
+      "campaign_id": "cmp-hist-fail",
+      "durasi_detik": null,
+      "state": "ROLLED_BACK",
+      "status_kampanye": "ROLLBACK",
+      "target_device_id": "esp32-node-02",
+      "ts_dibuat": "2026-12-17T17:19:22.389Z",
+      "ts_selesai": "2026-12-17T09:12:00.000Z"
+    }
+  ],
+  "pembandingan": [
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 22.0,
+      "nilai_inferensi": 25.0
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 23.1,
+      "nilai_inferensi": 25.4
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 24.2,
+      "nilai_inferensi": 25.8
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 25.3,
+      "nilai_inferensi": 26.2
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 26.4,
+      "nilai_inferensi": 26.6
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 27.5,
+      "nilai_inferensi": 27.0
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 28.6,
+      "nilai_inferensi": 27.4
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 29.700000000000003,
+      "nilai_inferensi": 27.8
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 30.8,
+      "nilai_inferensi": 28.2
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 31.9,
+      "nilai_inferensi": 28.6
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 33.0,
+      "nilai_inferensi": 29.0
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 34.1,
+      "nilai_inferensi": 29.4
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 35.2,
+      "nilai_inferensi": 29.8
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 36.3,
+      "nilai_inferensi": 30.2
+    },
+    {
+      "device_id": "esp32-node-01",
+      "latensi_ms": 37.400000000000006,
+      "nilai_inferensi": 30.6
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 40.0,
+      "nilai_inferensi": 28.0
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 41.5,
+      "nilai_inferensi": 28.3
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 43.0,
+      "nilai_inferensi": 28.6
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 44.5,
+      "nilai_inferensi": 28.9
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 46.0,
+      "nilai_inferensi": 29.2
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 47.5,
+      "nilai_inferensi": 29.5
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 49.0,
+      "nilai_inferensi": 29.8
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 50.5,
+      "nilai_inferensi": 30.1
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 52.0,
+      "nilai_inferensi": 30.4
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 53.5,
+      "nilai_inferensi": 30.7
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 55.0,
+      "nilai_inferensi": 31.0
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 56.5,
+      "nilai_inferensi": 31.3
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 58.0,
+      "nilai_inferensi": 31.6
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 59.5,
+      "nilai_inferensi": 31.9
+    },
+    {
+      "device_id": "esp32-node-02",
+      "latensi_ms": 61.0,
+      "nilai_inferensi": 32.2
+    }
+  ],
+  "penerimaan": [
+    {
+      "device_id": "esp32-node-01",
+      "diterima": 15,
+      "ditolak": 1,
+      "duplikat": 1,
+      "jam_utc": "2026-12-17T08:00:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "diterima": 15,
+      "ditolak": 0,
+      "duplikat": 0,
+      "jam_utc": "2026-12-17T08:00:00Z"
+    },
+    {
+      "device_id": "esp32-node-01",
+      "diterima": 5,
+      "ditolak": 0,
+      "duplikat": 0,
+      "jam_utc": "2026-12-17T09:00:00Z"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "diterima": 1,
+      "ditolak": 0,
+      "duplikat": 0,
+      "jam_utc": "2026-12-17T09:00:00Z"
+    }
+  ],
+  "perangkat": [
+    {
+      "device_id": "esp32-node-01",
+      "fw_versi_telemetri": "1.0.0",
+      "tenant": "kelas5"
+    },
+    {
+      "device_id": "esp32-node-02",
+      "fw_versi_telemetri": "1.0.0",
+      "tenant": "kelas5"
+    }
+  ],
+  "periode": {
+    "akhir": "2026-12-17T23:59:59Z",
+    "awal": "2026-12-17T00:00:00Z"
+  }
+}
