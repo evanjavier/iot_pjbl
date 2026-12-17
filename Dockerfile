@@ -4,6 +4,7 @@ WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
     DASHBOARD_HOST=0.0.0.0 \
     RUN_INGESTOR_IN_WEB=true
 
@@ -14,4 +15,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "uvicorn platform.dasbor.app:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "python -m uvicorn platform.dasbor.app:app --host 0.0.0.0 --port ${PORT:-8000}"]
