@@ -91,8 +91,12 @@ class MQTTIngestor:
                 )
         logger.debug("Pesan topik=%s hasil=%s alasan=%s", msg.topic, res.status, res.alasan)
 
-    def start(self, wait_timeout: float = 5.0) -> bool:
-        self._client.connect(self.host, self.port, keepalive=30)
+    def start(self, wait_timeout: float = 5.0, block_on_connect: bool = True) -> bool:
+        if block_on_connect:
+            self._client.connect(self.host, self.port, keepalive=30)
+            self._client.loop_start()
+            return self._connected_event.wait(timeout=wait_timeout)
+        self._client.connect_async(self.host, self.port, keepalive=30)
         self._client.loop_start()
         return self._connected_event.wait(timeout=wait_timeout)
 

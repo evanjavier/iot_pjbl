@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import threading
 from contextlib import asynccontextmanager
@@ -23,6 +24,7 @@ from platform.ota_server.monitor import get_ota_overview
 from platform.ota_server.registri import list_firmware, register_firmware
 
 load_dotenv()
+logger = logging.getLogger("dasbor")
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
@@ -62,20 +64,33 @@ def create_app(
     m_host = mqtt_host or os.getenv("MQTT_HOST", "127.0.0.1")
     m_port = mqtt_port or int(os.getenv("MQTT_PORT", "1883"))
 
+    status_state: Dict[str, Any] = {"db_ready": False, "mqtt_started": False, "error": None}
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        init_db(resolved_db)
+        try:
+            init_db(resolved_db)
+            status_state["db_ready"] = True
+        except Exception as exc:
+            status_state["error"] = f"DB init gagal: {exc}"
+            logger.exception("Gagal inisialisasi DB saat startup: %s", exc)
+
         ingestor: Optional[MQTTIngestor] = None
         if os.getenv("RUN_INGESTOR_IN_WEB", "false").lower() == "true":
-            ingestor = MQTTIngestor(
-                host=m_host,
-                port=m_port,
-                db_path=resolved_db,
-                username=os.getenv("MQTT_USERNAME"),
-                password=os.getenv("MQTT_PASSWORD"),
-                use_tls=os.getenv("MQTT_USE_TLS", "false").lower() == "true",
-            )
-            ingestor.start(wait_timeout=10.0)
+            try:
+                ingestor = MQTTIngestor(
+                    host=m_host,
+                    port=m_port,
+                    db_path=resolved_db,
+                    username=os.getenv("MQTT_USERNAME"),
+                    password=os.getenv("MQTT_PASSWORD"),
+                    use_tls=os.getenv("MQTT_USE_TLS", "false").lower() == "true",
+                )
+                ingestor.start(wait_timeout=5.0, block_on_connect=False)
+                status_state["mqtt_started"] = True
+            except Exception as exc:
+                status_state["error"] = f"MQTT start gagal: {exc}"
+                logger.exception("Gagal menyalakan MQTTIngestor saat startup: %s", exc)
         try:
             yield
         finally:
@@ -93,7 +108,7 @@ def create_app(
 
     @app.get("/healthz")
     def healthz():
-        return {"status": "ok"}
+        return {"status": "ok", **status_state}
 
     @app.get("/", response_class=HTMLResponse)
     def index():
