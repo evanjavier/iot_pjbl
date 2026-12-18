@@ -197,9 +197,14 @@ def test_mqtt_dedup_acl_lwt_and_ota_e2e(tmp_path):
 
         # Sambung kembali dan kirim ulang msg_id yang sama (duplikat QoS 1)
         sim1 = Device5ASimulator("esp32-node-01", host="127.0.0.1", port=port, synthetic=False)
-        sim1.connect()
+        assert sim1.connect(timeout=5.0)
         sim1.publish_inference(label="normal", value=25.0, latency_ms=20.0, msg_id=dup_id)
-        time.sleep(0.25)
+        for _ in range(25):
+            with session(db) as conn:
+                cnt_dup = conn.execute("SELECT COALESCE(SUM(duplikat),0) FROM penghitung_penerimaan WHERE device_id='esp32-node-01'").fetchone()[0]
+                if cnt_dup >= 1:
+                    break
+            time.sleep(0.1)
 
         with session(db) as conn:
             cnt_msg = conn.execute("SELECT COUNT(*) FROM telemetri WHERE device_id='esp32-node-01' AND msg_id=?", (dup_id,)).fetchone()[0]
@@ -290,7 +295,12 @@ def test_dashboard_api_d1_to_d6(tmp_path):
         old_ts = (datetime.now(timezone.utc) - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
         conn.execute("UPDATE ota_perangkat_status SET ts_masuk_state=?, ts_update=? WHERE campaign_id='cmp-mandek'", (old_ts, old_ts))
 
-    app = create_app(db_path=db, firmware_dir=tmp_path / "fw")
+    app = create_app(
+        db_path=db,
+        firmware_dir=tmp_path / "fw",
+        hasil_dir=tmp_path / "hasil",
+        dok_dir=tmp_path / "dok",
+    )
     client = TestClient(app)
 
     devs = {d["device_id"]: d for d in client.get("/api/perangkat").json()["perangkat"]}
@@ -331,6 +341,21 @@ def test_dashboard_api_d1_to_d6(tmp_path):
     assert csv_res.status_code == 200
     assert "text/csv" in csv_res.headers["content-type"]
     assert "n1" in csv_res.text
+
+    # M7: Pembangkitan & unduh laporan PDF/stat/ZIP langsung dari dasbor
+    assert 'data-tab="report"' in html_res.text and 'id="tab-report"' in html_res.text
+    rep_res = client.post("/api/laporan/buat", json={"awal": "2020-01-01T00:00:00Z", "akhir": "2030-12-31T23:59:59Z"})
+    assert rep_res.status_code == 200
+    rep_json = rep_res.json()
+    assert rep_json["pdf_tersedia"] is True
+    assert rep_json["stat"]["kelompok_3_inferensi"]["jumlah_sampel"] == 6
+
+    pdf_dl = client.get("/api/laporan/unduh/pdf")
+    assert pdf_dl.status_code == 200 and pdf_dl.headers["content-type"] == "application/pdf"
+    assert pdf_dl.content[:4] == b"%PDF"
+
+    zip_dl = client.get("/api/laporan/unduh/zip")
+    assert zip_dl.status_code == 200 and zip_dl.headers["content-type"] == "application/zip"
 
 
 # ---------------------------------------------------------------------------

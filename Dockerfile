@@ -8,6 +8,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DASHBOARD_HOST=0.0.0.0 \
     RUN_INGESTOR_IN_WEB=true
 
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gnuplot-nox \
+    texlive-latex-base \
+    texlive-latex-recommended \
+    texlive-fonts-recommended \
+    cm-super \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

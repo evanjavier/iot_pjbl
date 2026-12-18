@@ -8,13 +8,14 @@ import shutil
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Union
 
 from laporan_otomatis.tools.agregasi import run_aggregation
 from laporan_otomatis.tools.bangkit_nilai import generate_nilai_tex
 from laporan_otomatis.tools.kompilasi_aman import compile_report_safely
 from laporan_otomatis.tools.statistik import compute_statistics
 from platform.basisdata.db import ROOT_DIR
+from platform.ota_server.registri import export_registry_csv
 
 
 def find_gnuplot(explicit_bin: Optional[str] = None) -> str:
@@ -35,7 +36,7 @@ def find_gnuplot(explicit_bin: Optional[str] = None) -> str:
 def run_full_report_chain(
     awal: str,
     akhir: str,
-    db_path: Optional[Path] = None,
+    db_path: Optional[Union[Path, str]] = None,
     hasil_dir: Optional[Path] = None,
     dok_dir: Optional[Path] = None,
     waktu_pembangkitan: Optional[str] = None,
@@ -49,6 +50,7 @@ def run_full_report_chain(
 
     # 1. Kueri & agregasi SQL (synthetic = 0)
     run_aggregation(awal=awal, akhir=akhir, db_path=db_path, hasil_dir=out_hasil)
+    export_registry_csv(out_hasil / "registri_firmware.csv", db_path=db_path)
 
     # 2. 6 kelompok statistik deterministik + .dat + stat.json + .sha256
     stat = compute_statistics(hasil_dir=out_hasil, dok_dir=out_dok)
@@ -56,21 +58,35 @@ def run_full_report_chain(
     # 3. Bangkitkan grafik PDF melalui gnuplot
     gnuplot_bin = find_gnuplot()
     gp_dir = ROOT_DIR / "laporan_otomatis" / "gnuplot"
+    custom_hasil = out_hasil.resolve() != (ROOT_DIR / "hasil").resolve()
     for gp_file in sorted(gp_dir.glob("*.gp")):
         shutil.copy2(gp_file, out_dok / "gnuplot" / gp_file.name)
-        res = subprocess.run(
-            [gnuplot_bin, str(gp_file)],
-            cwd=str(ROOT_DIR),
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
+        if custom_hasil:
+            gp_text = gp_file.read_text(encoding="utf-8").replace(
+                '"hasil/', f'"{out_hasil.resolve().as_posix()}/'
+            )
+            res = subprocess.run(
+                [gnuplot_bin],
+                input=gp_text,
+                cwd=str(ROOT_DIR),
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        else:
+            res = subprocess.run(
+                [gnuplot_bin, str(gp_file)],
+                cwd=str(ROOT_DIR),
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
         if res.returncode != 0:
             raise RuntimeError(f"Gnuplot gagal pada {gp_file.name}:\n{res.stderr}")
 
     # 4. Bangkitkan nilai.tex secara aman (anti-injeksi)
     templat_dir = ROOT_DIR / "laporan_otomatis" / "templat"
-    nilai_tex = templat_dir / "nilai.tex"
+    nilai_tex = (out_hasil / "nilai.tex") if custom_hasil else (templat_dir / "nilai.tex")
     gen_time = waktu_pembangkitan or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     generate_nilai_tex(
         stat_json_path=out_hasil / "stat.json",
@@ -93,7 +109,12 @@ def run_full_report_chain(
             dok_pdf_path=out_dok / "laporan.pdf",
         )
 
-    return {"stat": stat, "pdf_path": str(pdf_path) if pdf_path else None}
+    return {
+        "stat": stat,
+        "pdf_path": str(pdf_path) if pdf_path else None,
+        "stat_sha256": (out_hasil / "stat.json.sha256").read_text(encoding="utf-8").strip().split()[0],
+        "pdf_sha256": (Path(str(pdf_path) + ".sha256").read_text(encoding="utf-8").strip().split()[0]) if pdf_path else None,
+    }
 
 
 def main() -> None:

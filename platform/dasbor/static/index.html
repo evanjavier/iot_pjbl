@@ -25,6 +25,7 @@
     <div class="tab-nav-inner">
       <button type="button" class="tab-btn active" data-tab="live">Pemantauan Langsung (D1&ndash;D6)</button>
       <button type="button" class="tab-btn" data-tab="historical">D7 &mdash; Historical Data</button>
+      <button type="button" class="tab-btn" data-tab="report">Laporan PDF Otomatis (M7)</button>
     </div>
   </nav>
 
@@ -320,6 +321,81 @@
         <table>
           <thead id="histThead"></thead>
           <tbody id="histTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- M7: Tab Khusus Pembangkitan & Unduh Laporan PDF Otomatis -->
+  <main class="container hidden" id="tab-report">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Laporan PDF Otomatis (M7) &mdash; SQL &rarr; Statistik 6 Kelompok &rarr; Gnuplot &rarr; LaTeX</h2>
+        <div class="filter-bar">
+          <button type="button" id="btnReportGenerate" class="btn btn-primary">Bangkitkan Laporan PDF</button>
+          <button type="button" id="btnReportPdf" class="btn btn-secondary" disabled>Unduh PDF</button>
+          <button type="button" id="btnReportStat" class="btn btn-secondary" disabled>Unduh stat.json</button>
+          <button type="button" id="btnReportZip" class="btn btn-secondary" disabled>Unduh Paket Lengkap (.zip)</button>
+        </div>
+      </div>
+      <p class="subtitle" style="margin-bottom: 12px;">
+        Menjalankan rantai kueri agregasi (data <code>synthetic=true</code> otomatis disaring keluar), komputasi 6 kelompok statistik, pembangkitan 6 grafik <code>gnuplot</code>, penyisipan makro aman ke <code>nilai.tex</code>, dan kompilasi <code>pdflatex -no-shell-escape</code>.
+      </p>
+      <div class="hist-filters">
+        <label class="field">
+          <span>Periode Awal (UTC)</span>
+          <input type="datetime-local" id="repAwal" />
+        </label>
+        <label class="field">
+          <span>Periode Akhir (UTC)</span>
+          <input type="datetime-local" id="repAkhir" />
+        </label>
+      </div>
+      <div id="repMsg" class="status-msg" style="margin-top: 10px;"></div>
+    </section>
+
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <span class="kpi-label">K1: Penerimaan (Non-Sintetis)</span>
+        <strong class="kpi-value" id="repK1">-</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">K2: Rata-rata Daring</span>
+        <strong class="kpi-value text-ok" id="repK2">-</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">K3: Sampel Inferensi</span>
+        <strong class="kpi-value" id="repK3">-</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">K4: Latensi Median / p95</span>
+        <strong class="kpi-value" id="repK4">-</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">K5: Kampanye OTA</span>
+        <strong class="kpi-value" id="repK5">-</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">K6: Uji Pembandingan (p-val)</span>
+        <strong class="kpi-value" id="repK6">-</strong>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Metadata &amp; Verifikasi Integritas Hash (SHA-256)</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Atribut</th>
+              <th>Nilai</th>
+            </tr>
+          </thead>
+          <tbody id="tblReportMeta">
+            <tr><td colspan="2">Klik "Bangkitkan Laporan PDF" untuk menghasilkan laporan dari basis data aktif.</td></tr>
+          </tbody>
         </table>
       </div>
     </section>

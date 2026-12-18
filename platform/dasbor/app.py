@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import logging
 import os
 import threading
+import zipfile
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -15,11 +17,12 @@ from typing import Any, Dict, Optional
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from platform.basisdata.db import get_db_path, init_db, session
+from laporan_otomatis.jalankan_rantai import run_full_report_chain
+from platform.basisdata.db import ROOT_DIR, get_db_path, init_db, session
 from platform.ingestion.ingestor import MQTTIngestor
 from platform.ingestion.validator import GAS_CLASSES, normalize_gas_classification
 from platform.ota_server.chunker import OTADispatcher
@@ -39,6 +42,15 @@ class CreateCampaignRequest(BaseModel):
     timeout_unduh_s: int = 120
     rate_limit_ms: int = 30
     kirim_mqtt: bool = True
+
+
+class CreateReportRequest(BaseModel):
+    awal: Optional[str] = None
+    akhir: Optional[str] = None
+    skip_pdf: bool = False
+
+
+_REPORT_LOCK = threading.Lock()
 
 
 def _range_cutoff(rentang: str) -> Optional[str]:
@@ -228,8 +240,12 @@ def create_app(
     mqtt_port: Optional[int] = None,
     firmware_dir: Optional[Path] = None,
     init_on_create: bool = True,
+    hasil_dir: Optional[Path] = None,
+    dok_dir: Optional[Path] = None,
 ) -> FastAPI:
     resolved_db = init_db(db_path) if init_on_create else get_db_path(db_path)
+    out_hasil_dir = hasil_dir or (ROOT_DIR / "hasil")
+    out_dok_dir = dok_dir or (ROOT_DIR / "dok")
     m_host = mqtt_host or os.getenv("MQTT_HOST", "127.0.0.1")
     m_port = mqtt_port or int(os.getenv("MQTT_PORT", "1883"))
 
@@ -597,6 +613,101 @@ def create_app(
             content=buf.getvalue(),
             media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": f'attachment; filename="historis_{sumber}.csv"'},
+        )
+
+    # Laporan PDF Otomatis (M7) langsung dari dasbor
+    @app.get("/api/laporan/status")
+    def api_laporan_status():
+        stat_path = out_hasil_dir / "stat.json"
+        stat_sha_path = out_hasil_dir / "stat.json.sha256"
+        pdf_path = out_dok_dir / "laporan.pdf"
+        stat_data = json.loads(stat_path.read_text(encoding="utf-8")) if stat_path.exists() else None
+        stat_sha = stat_sha_path.read_text(encoding="utf-8").strip().split()[0] if stat_sha_path.exists() else None
+        pdf_sha_files = sorted(out_hasil_dir.glob("laporan_*.pdf.sha256"), reverse=True)
+        pdf_sha = pdf_sha_files[0].read_text(encoding="utf-8").strip().split()[0] if pdf_sha_files else None
+        return {
+            "tersedia": pdf_path.exists(),
+            "stat_tersedia": stat_path.exists(),
+            "stat_sha256": stat_sha,
+            "pdf_sha256": pdf_sha,
+            "stat": stat_data,
+        }
+
+    @app.post("/api/laporan/buat")
+    def api_laporan_buat(req: CreateReportRequest):
+        now_utc = datetime.now(timezone.utc)
+        t_akhir = _normalize_iso_bound(req.akhir) or now_utc.strftime("%Y-%m-%dT23:59:59Z")
+        t_awal = _normalize_iso_bound(req.awal) or (now_utc - timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z")
+
+        with _REPORT_LOCK:
+            try:
+                res = run_full_report_chain(
+                    awal=t_awal,
+                    akhir=t_akhir,
+                    db_path=resolved_db,
+                    hasil_dir=out_hasil_dir,
+                    dok_dir=out_dok_dir,
+                    skip_pdf=req.skip_pdf,
+                )
+            except Exception as exc:
+                logger.exception("Gagal membangkitkan laporan otomatis: %s", exc)
+                raise HTTPException(status_code=500, detail=f"Gagal membangkitkan laporan: {exc}")
+
+        return {
+            "status": "selesai",
+            "periode": {"awal": t_awal, "akhir": t_akhir},
+            "pdf_tersedia": bool(res.get("pdf_path")),
+            "stat_sha256": res.get("stat_sha256"),
+            "pdf_sha256": res.get("pdf_sha256"),
+            "stat": res.get("stat"),
+        }
+
+    @app.get("/api/laporan/unduh/pdf")
+    def api_laporan_unduh_pdf():
+        pdf_path = out_dok_dir / "laporan.pdf"
+        if not pdf_path.exists():
+            raise HTTPException(status_code=404, detail="Laporan PDF belum dibuat. Klik 'Bangkitkan Laporan PDF' terlebih dahulu.")
+        tag = datetime.now(timezone.utc).strftime("%Y%m%d")
+        return FileResponse(
+            path=str(pdf_path),
+            media_type="application/pdf",
+            filename=f"laporan_5c_{tag}.pdf",
+        )
+
+    @app.get("/api/laporan/unduh/stat")
+    def api_laporan_unduh_stat():
+        stat_path = out_hasil_dir / "stat.json"
+        if not stat_path.exists():
+            raise HTTPException(status_code=404, detail="stat.json belum tersedia.")
+        return FileResponse(
+            path=str(stat_path),
+            media_type="application/json",
+            filename="stat.json",
+        )
+
+    @app.get("/api/laporan/unduh/zip")
+    def api_laporan_unduh_zip():
+        if not (out_hasil_dir / "stat.json").exists():
+            raise HTTPException(status_code=404, detail="Belum ada artefak laporan yang dibangkitkan.")
+
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for folder_name, base_dir in (("hasil", out_hasil_dir), ("dok", out_dok_dir)):
+                if not base_dir.exists():
+                    continue
+                for fpath in sorted(base_dir.rglob("*")):
+                    if fpath.is_file():
+                        rel = fpath.relative_to(base_dir).as_posix()
+                        zf.write(fpath, f"{folder_name}/{rel}")
+            nilai_tex = ROOT_DIR / "laporan_otomatis" / "templat" / "nilai.tex"
+            if nilai_tex.exists():
+                zf.write(nilai_tex, "laporan_otomatis/templat/nilai.tex")
+
+        tag = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
+        return Response(
+            content=buf.getvalue(),
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="paket_laporan_5c_{tag}.zip"'},
         )
 
     return app

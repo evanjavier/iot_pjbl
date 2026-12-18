@@ -383,10 +383,107 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     const target = btn.getAttribute("data-tab");
     document.getElementById("tab-live").classList.toggle("hidden", target !== "live");
     document.getElementById("tab-historical").classList.toggle("hidden", target !== "historical");
+    document.getElementById("tab-report").classList.toggle("hidden", target !== "report");
     if (target === "historical") {
       loadHistorical();
+    } else if (target === "report") {
+      loadReportStatus();
     }
   });
+});
+
+// ---------------------------------------------------------------------------
+// M7: Laporan PDF Otomatis langsung dari Dasbor
+// ---------------------------------------------------------------------------
+function initReportDefaultDates() {
+  const now = new Date();
+  const y = now.getUTCFullYear();
+  const m = String(now.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(now.getUTCDate()).padStart(2, "0");
+  const awalEl = document.getElementById("repAwal");
+  const akhirEl = document.getElementById("repAkhir");
+  if (!awalEl.value) awalEl.value = `${y}-${m}-${d}T00:00`;
+  if (!akhirEl.value) akhirEl.value = `${y}-${m}-${d}T23:59`;
+}
+
+function renderReportSummary(data) {
+  const pdfReady = Boolean(data.tersedia ?? data.pdf_tersedia);
+  const statReady = Boolean(data.stat_tersedia ?? data.stat);
+  document.getElementById("btnReportPdf").disabled = !pdfReady;
+  document.getElementById("btnReportStat").disabled = !statReady;
+  document.getElementById("btnReportZip").disabled = !statReady;
+
+  const st = data.stat;
+  if (!st) return;
+
+  const k1 = st.kelompok_1_penerimaan || {};
+  const k2 = st.kelompok_2_ketersediaan || {};
+  const k3 = st.kelompok_3_inferensi || {};
+  const k4 = st.kelompok_4_latensi || {};
+  const k5 = st.kelompok_5_ota || {};
+  const k6 = st.kelompok_6_pembandingan || {};
+
+  document.getElementById("repK1").textContent = `${k1.total_diterima ?? 0} / ${k1.total_ditolak ?? 0} / ${k1.total_duplikat ?? 0}`;
+  document.getElementById("repK2").textContent = `${k2.rata_proporsi_daring_persen ?? 100}%`;
+  document.getElementById("repK3").textContent = `${k3.jumlah_sampel ?? 0} sampel`;
+  document.getElementById("repK4").textContent = `${k4.median_ms ?? 0} / ${k4.p95_ms ?? 0} ms`;
+  document.getElementById("repK5").textContent = `${k5.berhasil ?? 0} ok / ${k5.gagal ?? 0} gagal / ${k5.rollback ?? 0} rb`;
+  document.getElementById("repK6").textContent = `p=${k6.p_value ?? "-"} (δ=${k6.ukuran_efek_cliffs_delta ?? "-"})`;
+
+  const jb = st.jumlah_baris_kueri || {};
+  document.getElementById("tblReportMeta").innerHTML = `
+    <tr><td>Periode Data (UTC)</td><td><code>${esc(st.periode?.awal)}</code> s.d. <code>${esc(st.periode?.akhir)}</code></td></tr>
+    <tr><td>Versi Pembangkit</td><td>${esc(st.versi_pembangkit)}</td></tr>
+    <tr><td>Jumlah Baris Kueri</td><td>Penerimaan: ${esc(jb.penerimaan)}, Episode: ${esc(jb.episode_luring)}, Inferensi: ${esc(jb.inferensi)}, OTA: ${esc(jb.ota_baris)}</td></tr>
+    <tr><td>Sebaran Label (K3)</td><td><code>${esc(JSON.stringify(k3.frekuensi_label || {}))}</code></td></tr>
+    <tr><td>SHA-256 <code>stat.json</code></td><td><code>${esc(data.stat_sha256 || "-")}</code></td></tr>
+    <tr><td>SHA-256 Laporan PDF</td><td><code>${esc(data.pdf_sha256 || "-")}</code></td></tr>
+  `;
+}
+
+async function loadReportStatus() {
+  initReportDefaultDates();
+  const data = await fetchJson("/api/laporan/status");
+  renderReportSummary(data);
+  if (data.tersedia) {
+    document.getElementById("repMsg").textContent = "Laporan PDF terbaru siap diunduh.";
+  }
+}
+
+document.getElementById("btnReportGenerate").addEventListener("click", async () => {
+  initReportDefaultDates();
+  const btn = document.getElementById("btnReportGenerate");
+  const msgEl = document.getElementById("repMsg");
+  btn.disabled = true;
+  btn.textContent = "Membuat PDF...";
+  msgEl.textContent = "Sedang menjalankan kueri basis data, statistik, gnuplot, dan pdflatex...";
+  try {
+    const res = await fetchJson("/api/laporan/buat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        awal: document.getElementById("repAwal").value,
+        akhir: document.getElementById("repAkhir").value,
+      }),
+    });
+    renderReportSummary(res);
+    msgEl.textContent = "Berhasil! Laporan PDF, grafik gnuplot, dan stat.json siap diunduh.";
+  } catch (err) {
+    msgEl.textContent = `Gagal membangkitkan laporan: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Bangkitkan Laporan PDF";
+  }
+});
+
+document.getElementById("btnReportPdf").addEventListener("click", () => {
+  window.location.href = "/api/laporan/unduh/pdf";
+});
+document.getElementById("btnReportStat").addEventListener("click", () => {
+  window.location.href = "/api/laporan/unduh/stat";
+});
+document.getElementById("btnReportZip").addEventListener("click", () => {
+  window.location.href = "/api/laporan/unduh/zip";
 });
 
 document.getElementById("histSumber").addEventListener("change", () => {

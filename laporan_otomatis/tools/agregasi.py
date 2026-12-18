@@ -5,8 +5,9 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+from decimal import Decimal
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from platform.basisdata.db import ROOT_DIR, connect, get_db_path
 
@@ -17,10 +18,16 @@ def _load_sql(name: str) -> str:
     return (QUERY_DIR / name).read_text(encoding="utf-8")
 
 
+def _json_default(obj: Any) -> Any:
+    if isinstance(obj, Decimal):
+        return float(obj)
+    return str(obj)
+
+
 def run_aggregation(
     awal: str,
     akhir: str,
-    db_path: Optional[Path] = None,
+    db_path: Optional[Union[Path, str]] = None,
     hasil_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Menjalankan 6 kueri agregasi dan menulis berkas CSV/JSON perantara."""
@@ -88,7 +95,10 @@ def run_aggregation(
             "ota_baris": len(q5),
         },
     }
-    (dat_dir / "agregasi.json").write_text(json.dumps(bundle, indent=2, sort_keys=True), encoding="utf-8")
+    (dat_dir / "agregasi.json").write_text(
+        json.dumps(bundle, indent=2, sort_keys=True, default=_json_default),
+        encoding="utf-8",
+    )
     return bundle
 
 
