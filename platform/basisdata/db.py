@@ -102,6 +102,26 @@ def get_db_path(db_path: str | Path | None = None) -> Path | str:
     return DEFAULT_DB_PATH
 
 
+_SCHEMA_COLUMN_MIGRATIONS = [
+    ("perangkat", "slot_aktif", "TEXT DEFAULT 'A'"),
+    ("perangkat", "mode_terakhir", "TEXT DEFAULT 'live'"),
+    ("telemetri", "slot_aktif", "TEXT DEFAULT 'A'"),
+    ("telemetri", "kelas_gas", "INTEGER"),
+    ("telemetri", "nama_gas", "TEXT"),
+]
+
+
+def _ensure_columns(conn: DatabaseConnection) -> None:
+    """Menambahkan kolom baru secara idempoten pada DB SQLite/PostgreSQL yang sudah ada."""
+    for table, col, col_def in _SCHEMA_COLUMN_MIGRATIONS:
+        if conn.backend == "postgres":
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {col_def}")
+        else:
+            existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+            if col not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_def}")
+
+
 def init_db(db_path: str | Path | None = None) -> Union[Path, str]:
     """Menginisialisasi skema tabel pada Supabase PostgreSQL atau SQLite lokal."""
     target = get_db_path(db_path)
@@ -113,6 +133,7 @@ def init_db(db_path: str | Path | None = None) -> Union[Path, str]:
         conn = DatabaseConnection(raw, backend="postgres")
         try:
             conn.executescript(skema_pg)
+            _ensure_columns(conn)
             conn.commit()
         finally:
             conn.close()
@@ -122,8 +143,11 @@ def init_db(db_path: str | Path | None = None) -> Union[Path, str]:
     path.parent.mkdir(parents=True, exist_ok=True)
     skema_sql = SKEMA_SQLITE_PATH.read_text(encoding="utf-8")
     raw = sqlite3.connect(str(path), timeout=30.0)
+    raw.row_factory = sqlite3.Row
+    conn_sq = DatabaseConnection(raw, backend="sqlite")
     try:
         raw.executescript(skema_sql)
+        _ensure_columns(conn_sq)
         raw.commit()
     finally:
         raw.close()

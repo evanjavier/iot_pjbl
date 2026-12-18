@@ -57,10 +57,10 @@
       </article>
     </section>
 
-    <!-- D1 & D2: Daftar Perangkat 3 Keadaan & Versi FW dari Telemetri -->
+    <!-- D1 & D2: Daftar Perangkat 3 Keadaan, Versi FW, Slot Aktif (A/B) & Mode -->
     <section class="panel">
       <div class="panel-header">
-        <h2>D1 &amp; D2 — Status Perangkat (3 Keadaan) &amp; Versi Firmware Telemetri</h2>
+        <h2>D1 &amp; D2 &mdash; Status Perangkat (3 Keadaan), Firmware &amp; Mode Perangkat</h2>
       </div>
       <div class="table-wrap">
         <table>
@@ -70,8 +70,10 @@
               <th>Tenant</th>
               <th>Status Koneksi (D1)</th>
               <th>Alasan Luring</th>
-              <th>Versi FW Telemetri (D2)</th>
-              <th>Terakhir Terlihat</th>
+              <th>Versi FW (D2)</th>
+              <th>Slot Aktif</th>
+              <th>Mode</th>
+              <th>Terakhir Terlihat (UTC)</th>
             </tr>
           </thead>
           <tbody id="tblDevices"></tbody>
@@ -79,10 +81,10 @@
       </div>
     </section>
 
-    <!-- D3: Deret Waktu Inferensi -->
+    <!-- D3: Grafik Batang Sebaran Klasifikasi 6 Gas P2 -->
     <section class="panel">
       <div class="panel-header">
-        <h2>D3 — Deret Waktu Inferensi Perangkat</h2>
+        <h2>D3 &mdash; Sebaran Klasifikasi 6 Gas P2 (Grafik Batang)</h2>
         <div class="filter-bar">
           <select id="selDeviceFilter">
             <option value="">Semua Perangkat</option>
@@ -97,18 +99,20 @@
         </div>
       </div>
       <div class="chart-box">
-        <svg id="inferenceChart" viewBox="0 0 900 220" preserveAspectRatio="none"></svg>
+        <svg id="inferenceChart" viewBox="0 0 900 260" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Waktu Efektif</th>
+              <th>Waktu Efektif (UTC)</th>
               <th>Device ID</th>
-              <th>Label</th>
+              <th>Kelas</th>
+              <th>Gas / Label</th>
               <th>Nilai</th>
               <th>Kepercayaan</th>
               <th>Latensi (ms)</th>
+              <th>Slot</th>
               <th>Mode</th>
               <th>Rentang (V8)</th>
             </tr>
@@ -135,6 +139,7 @@
                 <th>Potongan</th>
                 <th>Lama di State</th>
                 <th>Status</th>
+                <th>Alasan Gagal / Rollback</th>
               </tr>
             </thead>
             <tbody id="tblOta"></tbody>

@@ -30,6 +30,16 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
+GAS_CLASSES_P2 = [
+    (1, "Etanol"),
+    (2, "Etilena"),
+    (3, "Amonia"),
+    (4, "Asetaldehida"),
+    (5, "Aseton"),
+    (6, "Toluena"),
+]
+
+
 class Device5ASimulator:
     """Menyimulasikan satu perangkat IoT Kelas 5A (telemetri, 3 keadaan, alarm, OTA 10-state)."""
 
@@ -46,6 +56,7 @@ class Device5ASimulator:
         username: Optional[str] = None,
         password: Optional[str] = None,
         use_tls: bool = False,
+        slot_aktif: str = "A",
     ):
         self.device_id = device_id
         self.tenant = tenant
@@ -55,6 +66,7 @@ class Device5ASimulator:
         self.synthetic = synthetic
         self.mode = mode
         self.simulate_ota_rollback = simulate_ota_rollback
+        self.slot_aktif = slot_aktif if slot_aktif in ("A", "B") else "A"
 
         self._active_offer: Optional[Dict[str, Any]] = None
         self._chunks: Dict[int, bytes] = {}
@@ -85,6 +97,7 @@ class Device5ASimulator:
             "mode": self.mode,
             "synthetic": self.synthetic,
             "fw_version": self.fw_version,
+            "slot_aktif": self.slot_aktif,
         }
         base.update(extra)
         return base
@@ -152,8 +165,9 @@ class Device5ASimulator:
             )
         else:
             self.fw_version = offer["fw_version"]
+            self.slot_aktif = "B" if self.slot_aktif == "A" else "A"
             self.publish_ota_status(cid, "CONFIRMED", chunks_received=total, chunk_total=total)
-            self.publish_inference(label="normal", value=26.5, confidence=0.98, latency_ms=28.0)
+            self.publish_inference(label="Etanol", kelas=1, value=120.5, confidence=0.98, latency_ms=28.0)
 
     def _publish(self, subtopik: str, payload: Dict[str, Any], qos: int = 1, retain: bool = False, wait: bool = False) -> None:
         info = self._client.publish(self._topic(subtopik), json.dumps(payload), qos=qos, retain=retain)
@@ -165,24 +179,25 @@ class Device5ASimulator:
 
     def publish_inference(
         self,
-        label: str = "normal",
-        value: float = 27.0,
+        label: str = "Etanol",
+        value: float = 120.0,
         confidence: float = 0.95,
         latency_ms: float = 35.0,
         msg_id: Optional[str] = None,
+        kelas: Optional[int] = None,
     ) -> str:
         mid = msg_id or f"{self.device_id}-inf-{uuid.uuid4().hex[:8]}"
-        self._publish(
-            "telemetry/inference",
-            self._envelope(
-                msg_id=mid,
-                label=label,
-                value=value,
-                confidence=confidence,
-                latency_ms=latency_ms,
-                unit="C",
-            ),
-        )
+        extra: Dict[str, Any] = {
+            "msg_id": mid,
+            "label": label,
+            "value": value,
+            "confidence": confidence,
+            "latency_ms": latency_ms,
+            "unit": "ppm",
+        }
+        if kelas is not None:
+            extra["kelas"] = int(kelas)
+        self._publish("telemetry/inference", self._envelope(**extra))
         return mid
 
     def publish_ota_status(
@@ -252,13 +267,14 @@ def main() -> None:
         use_tls=args.tls,
     )
     sim.connect()
-    logger.info("Simulator 5A %s berjalan. Tekan Ctrl+C untuk shutdown terencana.", args.device_id)
+    logger.info("Simulator 5A %s berjalan (6 Gas P2). Tekan Ctrl+C untuk shutdown terencana.", args.device_id)
     try:
         while True:
-            val = round(random.uniform(24.0, 33.5), 2)
-            lbl = "anomali" if val > 31.5 else "normal"
+            kelas_id, nama_gas = random.choice(GAS_CLASSES_P2)
+            val = round(random.uniform(35.0, 280.0), 2)
             sim.publish_inference(
-                label=lbl,
+                label=nama_gas,
+                kelas=kelas_id,
                 value=val,
                 confidence=round(random.uniform(0.82, 0.99), 3),
                 latency_ms=round(random.uniform(18.0, 85.0), 2),

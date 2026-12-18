@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS perangkat (
         CHECK (status_koneksi IN ('daring', 'luring_shutdown', 'luring_will')),
     alasan_luring TEXT,
     fw_versi_telemetri TEXT,
+    slot_aktif TEXT DEFAULT 'A',
+    mode_terakhir TEXT DEFAULT 'live',
     terakhir_terlihat TEXT,
     ts_ubah_status TEXT,
     dibuat_pada TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -28,6 +30,9 @@ CREATE TABLE IF NOT EXISTS telemetri (
     ts_terima TEXT NOT NULL,
     ts_efektif TEXT NOT NULL,
     fw_version TEXT NOT NULL,
+    slot_aktif TEXT DEFAULT 'A',
+    kelas_gas INTEGER,
+    nama_gas TEXT,
     label_inferensi TEXT,
     nilai_inferensi DOUBLE PRECISION,
     skor_kepercayaan DOUBLE PRECISION,

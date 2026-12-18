@@ -261,9 +261,22 @@ def test_dashboard_api_d1_to_d6(tmp_path):
     db = init_db(tmp_path / "dsh.db")
     fw = register_firmware("2.0.0", 20000, "fw2.bin", b"XYZ" * 100, "Catatan", db_path=db, firmware_dir=tmp_path / "fw")
     with session(db) as conn:
-        # D1 & D2: Perangkat online dengan fw_version telemetri 1.0.0 (meski di registri ada 2.0.0)
+        # D1 & D2: Perangkat online dengan fw_version telemetri 1.0.0, slot B, mode replay + 6 kelas gas P2
         process_mqtt_message(conn, "iot5/kelas5/n1/state/online", json.dumps(_make_payload("n1", online=True, alasan="startup")).encode())
-        process_mqtt_message(conn, "iot5/kelas5/n1/telemetry/inference", json.dumps(_make_payload("n1", fw_version="1.0.0")).encode())
+        gas_samples = [
+            (1, "Etanol"),
+            (2, "2 (Etilena)"),
+            (3, "amonia"),
+            (4, "Asetaldehida"),
+            (5, "Aseton"),
+            (6, "toluene"),
+        ]
+        for k_id, lbl in gas_samples:
+            process_mqtt_message(
+                conn,
+                "iot5/kelas5/n1/telemetry/inference",
+                json.dumps(_make_payload("n1", fw_version="1.0.0", slot_aktif="B", mode="replay", kelas=k_id, label=lbl, value=110.0 + k_id)).encode(),
+            )
         # Perangkat n2 luring shutdown, n3 luring will
         process_mqtt_message(conn, "iot5/kelas5/n2/state/online", json.dumps(_make_payload("n2", online=False, alasan="shutdown")).encode())
         process_mqtt_message(conn, "iot5/kelas5/n3/state/online", json.dumps(_make_payload("n3", online=False, alasan="will")).encode())
@@ -285,6 +298,14 @@ def test_dashboard_api_d1_to_d6(tmp_path):
     assert devs["n2"]["status_koneksi"] == "luring_shutdown"
     assert devs["n3"]["status_koneksi"] == "luring_will"
     assert devs["n1"]["fw_versi_aktif"] == "1.0.0"  # D2: bukan 2.0.0 dari unggahan!
+    assert devs["n1"]["slot_aktif"] == "B"
+    assert devs["n1"]["mode_aktif"] == "replay"
+
+    # D3: Sebaran 6 Gas P2 untuk grafik batang
+    inf_res = client.get("/api/telemetri/inferensi?device_id=n1").json()
+    assert len(inf_res["sebaran_gas"]) == 6
+    assert [g["nama"] for g in inf_res["sebaran_gas"]] == ["Etanol", "Etilena", "Amonia", "Asetaldehida", "Aseton", "Toluena"]
+    assert all(g["jumlah"] == 1 for g in inf_res["sebaran_gas"])
 
     ota = client.get("/api/ota/ringkasan?stall_threshold_s=60").json()
     assert ota["jumlah_mandek"] == 1
@@ -299,7 +320,7 @@ def test_dashboard_api_d1_to_d6(tmp_path):
     assert 'data-tab="historical"' in html_res.text and 'id="tab-historical"' in html_res.text
 
     hist_tel = client.get("/api/historis?sumber=telemetri&device_id=n1").json()
-    assert hist_tel["total"] == 1
+    assert hist_tel["total"] == 6
     assert hist_tel["data"][0]["fw_version"] == "1.0.0"
 
     hist_kej = client.get("/api/historis?sumber=kejadian&subtopik=event/alarm").json()

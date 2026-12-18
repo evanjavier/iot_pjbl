@@ -21,6 +21,7 @@ from pydantic import BaseModel
 
 from platform.basisdata.db import get_db_path, init_db, session
 from platform.ingestion.ingestor import MQTTIngestor
+from platform.ingestion.validator import GAS_CLASSES, normalize_gas_classification
 from platform.ota_server.chunker import OTADispatcher
 from platform.ota_server.monitor import get_ota_overview
 from platform.ota_server.registri import list_firmware, register_firmware
@@ -165,8 +166,8 @@ def _query_historical(
                 for r in conn.execute(
                     f"""
                     SELECT id, ts_efektif, ts_terima, device_id, tenant, subtopik, fw_version,
-                           mode, synthetic, label_inferensi, nilai_inferensi, skor_kepercayaan,
-                           latensi_ms, di_luar_rentang, msg_id
+                           slot_aktif, kelas_gas, nama_gas, mode, synthetic, label_inferensi,
+                           nilai_inferensi, skor_kepercayaan, latensi_ms, di_luar_rentang, msg_id
                     FROM telemetri
                     {where_sql}
                     ORDER BY ts_efektif DESC, id DESC
@@ -282,17 +283,24 @@ def create_app(
     def index():
         return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
 
-    # D1 & D2: Daftar perangkat dengan 3 keadaan + versi FW dari telemetri
+    # D1 & D2: Daftar perangkat dengan 3 keadaan + versi FW, slot aktif (A/B), & mode dari telemetri
     @app.get("/api/perangkat")
     def api_perangkat():
         with session(resolved_db) as conn:
             rows = conn.execute(
                 """
                 SELECT p.device_id, p.tenant, p.nama, p.status_koneksi, p.alasan_luring,
-                       p.fw_versi_telemetri, p.terakhir_terlihat, p.ts_ubah_status,
+                       p.fw_versi_telemetri, p.slot_aktif, p.mode_terakhir,
+                       p.terakhir_terlihat, p.ts_ubah_status,
                        (SELECT t.fw_version FROM telemetri t
                         WHERE t.device_id = p.device_id
-                        ORDER BY t.ts_efektif DESC, t.id DESC LIMIT 1) AS fw_telemetri_terakhir
+                        ORDER BY t.ts_efektif DESC, t.id DESC LIMIT 1) AS fw_telemetri_terakhir,
+                       (SELECT t.slot_aktif FROM telemetri t
+                        WHERE t.device_id = p.device_id
+                        ORDER BY t.ts_efektif DESC, t.id DESC LIMIT 1) AS slot_telemetri_terakhir,
+                       (SELECT t.mode FROM telemetri t
+                        WHERE t.device_id = p.device_id
+                        ORDER BY t.ts_efektif DESC, t.id DESC LIMIT 1) AS mode_telemetri_terakhir
                 FROM perangkat p
                 ORDER BY p.device_id ASC
                 """
@@ -302,10 +310,12 @@ def create_app(
                 d = dict(r)
                 # Pastikan D2 mengambil dari telemetri, bukan dari registri unggahan
                 d["fw_versi_aktif"] = d.get("fw_telemetri_terakhir") or d.get("fw_versi_telemetri") or "-"
+                d["slot_aktif"] = d.get("slot_telemetri_terakhir") or d.get("slot_aktif") or "A"
+                d["mode_aktif"] = d.get("mode_telemetri_terakhir") or d.get("mode_terakhir") or "live"
                 items.append(d)
         return {"perangkat": items}
 
-    # D3: Deret waktu hasil inferensi per perangkat dengan penyaring rentang waktu
+    # D3: Sebaran klasifikasi 6 Gas P2 & riwayat inferensi terbaru per perangkat
     @app.get("/api/telemetri/inferensi")
     def api_inferensi(
         device_id: Optional[str] = Query(default=None),
@@ -326,22 +336,43 @@ def create_app(
             clauses.append("synthetic = 0")
 
         where_sql = " AND ".join(clauses)
-        params.append(limit)
+        gas_counts: Dict[int, int] = {k: 0 for k in GAS_CLASSES}
         with session(resolved_db) as conn:
+            dist_rows = conn.execute(
+                f"""
+                SELECT kelas_gas, label_inferensi, COUNT(*) AS jumlah
+                FROM telemetri
+                WHERE {where_sql}
+                GROUP BY kelas_gas, label_inferensi
+                """,
+                params,
+            ).fetchall()
+            for dr in dist_rows:
+                k_gas = dr["kelas_gas"]
+                if k_gas is None:
+                    k_gas, _, _ = normalize_gas_classification(dr["label_inferensi"])
+                if k_gas in gas_counts:
+                    gas_counts[k_gas] += int(dr["jumlah"])
+
             rows = conn.execute(
                 f"""
-                SELECT id, device_id, ts_efektif, fw_version, mode, synthetic,
-                       label_inferensi, nilai_inferensi, skor_kepercayaan, latensi_ms, di_luar_rentang
+                SELECT id, device_id, ts_efektif, fw_version, slot_aktif, mode, synthetic,
+                       kelas_gas, nama_gas, label_inferensi, nilai_inferensi, skor_kepercayaan,
+                       latensi_ms, di_luar_rentang
                 FROM telemetri
                 WHERE {where_sql}
                 ORDER BY ts_efektif DESC, id DESC
                 LIMIT ?
                 """,
-                params,
+                [*params, limit],
             ).fetchall()
         data = [dict(r) for r in rows]
         data.reverse()
-        return {"data": data, "jumlah": len(data)}
+        sebaran_gas = [
+            {"kelas": k, "nama": nama, "label_grafik": f"{k} ({nama})", "jumlah": gas_counts[k]}
+            for k, nama in GAS_CLASSES.items()
+        ]
+        return {"data": data, "jumlah": len(data), "sebaran_gas": sebaran_gas}
 
     # D4: Kemajuan kampanye OTA & deteksi mandek + riwayat kampanye gagal
     @app.get("/api/ota/ringkasan")

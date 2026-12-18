@@ -13,33 +13,66 @@ function esc(val) {
 }
 
 function badgeKeadaanPerangkat(status) {
-  if (status === "daring") return '<span class="badge badge-ok">Daring</span>';
-  if (status === "luring_shutdown") return '<span class="badge badge-warn">Luring (Shutdown)</span>';
-  return '<span class="badge badge-danger">Luring (Hilang Kontak / Will)</span>';
+  if (status === "daring") return '<span class="badge badge-ok">DARING</span>';
+  if (status === "luring_shutdown") return '<span class="badge badge-warn">LURING Normal / shutdown</span>';
+  return '<span class="badge badge-danger">HILANG KONTAK / LWT</span>';
 }
 
-function renderChart(points) {
-  const svg = document.getElementById("inferenceChart");
-  if (!points.length) {
-    svg.innerHTML = '<text x="20" y="100" fill="#94a3b8" font-size="14">Belum ada data inferensi pada rentang ini.</text>';
-    return;
-  }
-  const vals = points.map((p) => Number(p.nilai_inferensi ?? 0));
-  const minV = Math.min(...vals);
-  const maxV = Math.max(...vals);
-  const span = maxV - minV || 1;
-  const w = 860, h = 170, padX = 25, padY = 20;
+const GAS_COLORS = ["#38bdf8", "#22c55e", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6"];
 
-  const coords = vals.map((v, i) => {
-    const x = padX + (points.length === 1 ? w / 2 : (i / (points.length - 1)) * w);
-    const y = padY + h - ((v - minV) / span) * h;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
+function renderBarChart6Gas(sebaranGas) {
+  const svg = document.getElementById("inferenceChart");
+  const items = sebaranGas && sebaranGas.length ? sebaranGas : [
+    { kelas: 1, nama: "Etanol", label_grafik: "1 (Etanol)", jumlah: 0 },
+    { kelas: 2, nama: "Etilena", label_grafik: "2 (Etilena)", jumlah: 0 },
+    { kelas: 3, nama: "Amonia", label_grafik: "3 (Amonia)", jumlah: 0 },
+    { kelas: 4, nama: "Asetaldehida", label_grafik: "4 (Asetaldehida)", jumlah: 0 },
+    { kelas: 5, nama: "Aseton", label_grafik: "5 (Aseton)", jumlah: 0 },
+    { kelas: 6, nama: "Toluena", label_grafik: "6 (Toluena)", jumlah: 0 },
+  ];
+
+  const totalSamples = items.reduce((acc, it) => acc + Number(it.jumlah || 0), 0);
+  const maxVal = Math.max(1, ...items.map((it) => Number(it.jumlah || 0)));
+
+  const width = 900;
+  const chartTop = 34;
+  const chartBottom = 212;
+  const chartHeight = chartBottom - chartTop;
+  const padLeft = 58;
+  const padRight = 24;
+  const plotW = width - padLeft - padRight;
+  const slotW = plotW / items.length;
+  const barW = Math.min(82, slotW * 0.56);
+
+  // Garis grid horizontal
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map((frac) => {
+    const y = chartBottom - frac * chartHeight;
+    const tickVal = Math.round(frac * maxVal);
+    return `
+      <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-width="1" />
+      <text x="${padLeft - 8}" y="${(y + 4).toFixed(1)}" fill="#94a3b8" font-size="11" text-anchor="end">${tickVal}</text>
+    `;
+  }).join("");
+
+  const bars = items.map((it, idx) => {
+    const count = Number(it.jumlah || 0);
+    const barH = (count / maxVal) * chartHeight;
+    const cx = padLeft + idx * slotW + slotW / 2;
+    const x = cx - barW / 2;
+    const y = chartBottom - barH;
+    const color = GAS_COLORS[idx % GAS_COLORS.length];
+    return `
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, barH).toFixed(1)}" rx="5" fill="${color}" fill-opacity="0.88" />
+      <text x="${cx.toFixed(1)}" y="${Math.max(16, y - 7).toFixed(1)}" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">${count}</text>
+      <text x="${cx.toFixed(1)}" y="${chartBottom + 18}" fill="#e2e8f0" font-size="12" font-weight="600" text-anchor="middle">${esc(it.label_grafik)}</text>
+    `;
+  }).join("");
 
   svg.innerHTML = `
-    <polyline fill="none" stroke="#38bdf8" stroke-width="2.2" points="${coords.join(" ")}" />
-    <text x="10" y="16" fill="#94a3b8" font-size="11">Max: ${maxV.toFixed(2)}</text>
-    <text x="10" y="205" fill="#94a3b8" font-size="11">Min: ${minV.toFixed(2)} (${points.length} titik)</text>
+    <text x="${padLeft}" y="18" fill="#94a3b8" font-size="12">Total Klasifikasi 6 Gas P2: ${totalSamples} sampel</text>
+    ${gridLines}
+    <line x1="${padLeft}" y1="${chartBottom}" x2="${width - padRight}" y2="${chartBottom}" stroke="#475569" stroke-width="1.5" />
+    ${bars}
   `;
 }
 
@@ -80,20 +113,24 @@ async function refreshAll() {
       <td>${badgeKeadaanPerangkat(d.status_koneksi)}</td>
       <td>${esc(d.alasan_luring || "-")}</td>
       <td><strong>${esc(d.fw_versi_aktif)}</strong></td>
+      <td><span class="badge badge-info">Slot ${esc(d.slot_aktif || "A")}</span></td>
+      <td>${esc(d.mode_aktif || d.mode_terakhir || "live")}</td>
       <td>${esc(d.terakhir_terlihat)}</td>
     </tr>
   `).join("");
 
-  // D3
-  renderChart(infData.data);
+  // D3: Grafik Batang 6 Gas P2 & Tabel Inferensi
+  renderBarChart6Gas(infData.sebaran_gas);
   document.getElementById("tblInference").innerHTML = [...infData.data].reverse().slice(0, 30).map((r) => `
     <tr>
       <td>${esc(r.ts_efektif)}</td>
       <td><code>${esc(r.device_id)}</code></td>
-      <td><span class="badge badge-info">${esc(r.label_inferensi)}</span></td>
+      <td>${r.kelas_gas ? `<strong>${esc(r.kelas_gas)}</strong>` : "-"}</td>
+      <td><span class="badge badge-info">${esc(r.nama_gas || r.label_inferensi)}</span></td>
       <td>${Number(r.nilai_inferensi ?? 0).toFixed(2)}</td>
       <td>${(Number(r.skor_kepercayaan ?? 0) * 100).toFixed(1)}%</td>
       <td>${Number(r.latensi_ms ?? 0).toFixed(1)}</td>
+      <td>${esc(r.slot_aktif || "A")}</td>
       <td>${esc(r.mode)}${r.synthetic ? " (sintetis)" : ""}</td>
       <td>${r.di_luar_rentang ? '<span class="badge badge-warn">Di luar rentang</span>' : '<span class="badge badge-ok">Normal</span>'}</td>
     </tr>
@@ -110,6 +147,7 @@ async function refreshAll() {
       <td>${esc(c.chunk_diterima)} / ${esc(c.chunk_total)}</td>
       <td>${esc(c.lama_di_state_detik)} dtk</td>
       <td>${c.mandek ? '<span class="badge badge-danger">MANDEK</span>' : esc(c.status_kampanye)}</td>
+      <td>${esc(c.alasan_gagal || c.error_message || "-")}</td>
     </tr>
   `).join("");
   document.getElementById("tblOtaFailed").innerHTML = otaData.riwayat_gagal.map((c) => `
@@ -288,8 +326,8 @@ async function loadHistorical() {
   const tbody = document.getElementById("histTbody");
   if (data.sumber === "telemetri") {
     thead.innerHTML = `<tr>
-      <th>Waktu Efektif</th><th>Device ID</th><th>Subtopik</th><th>FW</th>
-      <th>Label</th><th>Nilai</th><th>Kepercayaan</th><th>Latensi (ms)</th>
+      <th>Waktu Efektif</th><th>Device ID</th><th>Subtopik</th><th>FW</th><th>Slot</th>
+      <th>Kelas</th><th>Gas / Label</th><th>Nilai</th><th>Kepercayaan</th><th>Latensi (ms)</th>
       <th>Mode</th><th>Rentang</th><th>msg_id</th>
     </tr>`;
     tbody.innerHTML = data.data.map((r) => `<tr>
@@ -297,14 +335,16 @@ async function loadHistorical() {
       <td><code>${esc(r.device_id)}</code></td>
       <td><code>${esc(r.subtopik)}</code></td>
       <td>${esc(r.fw_version)}</td>
-      <td>${r.label_inferensi ? `<span class="badge badge-info">${esc(r.label_inferensi)}</span>` : "-"}</td>
+      <td>${esc(r.slot_aktif || "A")}</td>
+      <td>${r.kelas_gas ? `<strong>${esc(r.kelas_gas)}</strong>` : "-"}</td>
+      <td>${r.nama_gas || r.label_inferensi ? `<span class="badge badge-info">${esc(r.nama_gas || r.label_inferensi)}</span>` : "-"}</td>
       <td>${r.nilai_inferensi !== null && r.nilai_inferensi !== undefined ? Number(r.nilai_inferensi).toFixed(2) : "-"}</td>
       <td>${r.skor_kepercayaan !== null && r.skor_kepercayaan !== undefined ? (Number(r.skor_kepercayaan) * 100).toFixed(1) + "%" : "-"}</td>
       <td>${r.latensi_ms !== null && r.latensi_ms !== undefined ? Number(r.latensi_ms).toFixed(1) : "-"}</td>
       <td>${esc(r.mode)}${r.synthetic ? " (sintetis)" : ""}</td>
       <td>${r.di_luar_rentang ? '<span class="badge badge-warn">Luar rentang</span>' : '<span class="badge badge-ok">Normal</span>'}</td>
       <td><code>${esc(r.msg_id)}</code></td>
-    </tr>`).join("") || '<tr><td colspan="11">Tidak ada data historis yang cocok.</td></tr>';
+    </tr>`).join("") || '<tr><td colspan="13">Tidak ada data historis yang cocok.</td></tr>';
   } else if (data.sumber === "kejadian") {
     thead.innerHTML = `<tr>
       <th>Waktu Efektif</th><th>Device ID</th><th>Subtopik</th><th>Kode / Keadaan</th>

@@ -69,7 +69,7 @@ Ukuran maksimum setiap pesan JSON: **4096 byte** (lebih dari itu ditolak ke sura
 
 ## 3. Contoh Muatan per Subtopik (5A → 5C)
 
-### `telemetry/inference`
+### `telemetry/inference` (Klasifikasi 6 Gas P2)
 ```json
 {
   "schema_version": "1.0",
@@ -81,14 +81,17 @@ Ukuran maksimum setiap pesan JSON: **4096 byte** (lebih dari itu ditolak ke sura
   "mode": "live",
   "synthetic": false,
   "fw_version": "1.0.0",
-  "label": "normal",
+  "slot_aktif": "A",
+  "kelas": 1,
+  "label": "Etanol",
   "confidence": 0.94,
-  "value": 27.4,
+  "value": 124.5,
   "latency_ms": 42.5,
-  "unit": "C"
+  "unit": "ppm"
 }
 ```
-Rentang sah V8: `confidence` `[0.0, 1.0]`, `value` `[-50.0, 200.0]`, `latency_ms` `[0.0, 60000.0]`.
+Daftar 6 Kelas Gas P2 yang dikenali otomatis: `1 (Etanol)`, `2 (Etilena)`, `3 (Amonia)`, `4 (Asetaldehida)`, `5 (Aseton)`, `6 (Toluena)`.  
+Rentang sah V8: `confidence` `[0.0, 1.0]`, `value` `[-50.0, 500.0]`, `latency_ms` `[0.0, 60000.0]`.
 
 ### `telemetry/raw`
 ```json

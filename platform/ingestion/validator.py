@@ -29,6 +29,66 @@ ALLOWED_SUBTOPICS = {
 
 DEFAULT_MAX_PAYLOAD_BYTES = 4096
 
+GAS_CLASSES: Dict[int, str] = {
+    1: "Etanol",
+    2: "Etilena",
+    3: "Amonia",
+    4: "Asetaldehida",
+    5: "Aseton",
+    6: "Toluena",
+}
+
+_GAS_ALIAS_MAP: Dict[str, Tuple[int, str]] = {
+    "1": (1, "Etanol"),
+    "1 (etanol)": (1, "Etanol"),
+    "etanol": (1, "Etanol"),
+    "ethanol": (1, "Etanol"),
+    "2": (2, "Etilena"),
+    "2 (etilena)": (2, "Etilena"),
+    "etilena": (2, "Etilena"),
+    "ethylene": (2, "Etilena"),
+    "3": (3, "Amonia"),
+    "3 (amonia)": (3, "Amonia"),
+    "amonia": (3, "Amonia"),
+    "ammonia": (3, "Amonia"),
+    "4": (4, "Asetaldehida"),
+    "4 (asetaldehida)": (4, "Asetaldehida"),
+    "asetaldehida": (4, "Asetaldehida"),
+    "acetaldehyde": (4, "Asetaldehida"),
+    "5": (5, "Aseton"),
+    "5 (aseton)": (5, "Aseton"),
+    "aseton": (5, "Aseton"),
+    "acetone": (5, "Aseton"),
+    "6": (6, "Toluena"),
+    "6 (toluena)": (6, "Toluena"),
+    "toluena": (6, "Toluena"),
+    "toluene": (6, "Toluena"),
+}
+
+
+def normalize_gas_classification(
+    label: Optional[str],
+    kelas: Optional[Any] = None,
+) -> Tuple[Optional[int], Optional[str], Optional[str]]:
+    """Menormalisasi klasifikasi 6 gas P2 (1: Etanol .. 6: Toluena)."""
+    if kelas is not None:
+        try:
+            k_int = int(kelas)
+            if k_int in GAS_CLASSES:
+                nama = GAS_CLASSES[k_int]
+                return k_int, nama, nama
+        except (TypeError, ValueError):
+            pass
+
+    if label is not None:
+        key = str(label).strip().lower()
+        if key in _GAS_ALIAS_MAP:
+            k_int, nama = _GAS_ALIAS_MAP[key]
+            return k_int, nama, nama
+        return None, None, str(label)
+
+    return None, None, None
+
 
 @dataclass
 class IngestionResult:
@@ -214,12 +274,19 @@ def _upsert_device_and_state(
         (device_id, tenant, ts_efektif),
     )
 
-    # D2: versi firmware aktif diambil strictly dari telemetri
+    # D2: versi firmware aktif, slot aktif (A/B), & mode diambil dari telemetri
     if subtopik.startswith("telemetry/"):
-        conn.execute(
-            "UPDATE perangkat SET fw_versi_telemetri = ? WHERE device_id = ?",
-            (payload["fw_version"], device_id),
-        )
+        slot_val = payload.get("slot_aktif") or payload.get("active_slot")
+        if slot_val in ("A", "B"):
+            conn.execute(
+                "UPDATE perangkat SET fw_versi_telemetri = ?, slot_aktif = ?, mode_terakhir = ? WHERE device_id = ?",
+                (payload["fw_version"], slot_val, payload["mode"], device_id),
+            )
+        else:
+            conn.execute(
+                "UPDATE perangkat SET fw_versi_telemetri = ?, mode_terakhir = ? WHERE device_id = ?",
+                (payload["fw_version"], payload["mode"], device_id),
+            )
 
     # D1: 3 keadaan perangkat dari state/online
     if subtopik == "state/online":
@@ -483,14 +550,21 @@ def process_mqtt_message(
     conn.execute("SAVEPOINT sp_dedup")
     try:
         if subtopik.startswith("telemetry/"):
+            slot_aktif = payload.get("slot_aktif") or payload.get("active_slot") or "A"
+            if slot_aktif not in ("A", "B"):
+                slot_aktif = "A"
+            kelas_gas, nama_gas, norm_label = normalize_gas_classification(
+                payload.get("label"),
+                payload.get("kelas") if "kelas" in payload else payload.get("class_id"),
+            )
             conn.execute(
                 """
                 INSERT INTO telemetri (
                     device_id, tenant, msg_id, subtopik, schema_version, mode, synthetic,
-                    ts_perangkat, ts_sync, ts_terima, ts_efektif, fw_version,
-                    label_inferensi, nilai_inferensi, skor_kepercayaan, latensi_ms,
+                    ts_perangkat, ts_sync, ts_terima, ts_efektif, fw_version, slot_aktif,
+                    kelas_gas, nama_gas, label_inferensi, nilai_inferensi, skor_kepercayaan, latensi_ms,
                     di_luar_rentang, muatan_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     device_id,
@@ -505,7 +579,10 @@ def process_mqtt_message(
                     ts_now,
                     ts_efektif,
                     payload["fw_version"],
-                    payload.get("label"),
+                    slot_aktif,
+                    kelas_gas,
+                    nama_gas,
+                    norm_label,
                     payload.get("value"),
                     payload.get("confidence"),
                     payload.get("latency_ms"),
