@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Optional
 
 from platform.basisdata.db import ROOT_DIR
+from platform.ingestion.validator import WIB
 
 
 def find_pdflatex(explicit_bin: Optional[str] = None) -> str:
@@ -100,7 +101,7 @@ def main() -> None:
     parser.add_argument("--templat", default=str(ROOT_DIR / "laporan_otomatis" / "templat" / "laporan.tex"))
     parser.add_argument("--nilai", default=str(ROOT_DIR / "laporan_otomatis" / "templat" / "nilai.tex"))
     parser.add_argument("--gbr-dir", default=str(ROOT_DIR / "hasil" / "gbr"))
-    today_tag = datetime.now(timezone.utc).strftime("%Y%m%d")
+    today_tag = datetime.now(WIB).strftime("%Y%m%d")
     parser.add_argument("--out", default=str(ROOT_DIR / "hasil" / f"laporan_{today_tag}.pdf"))
     parser.add_argument("--dok-pdf", default=str(ROOT_DIR / "dok" / "laporan.pdf"))
     parser.add_argument("--timeout", type=int, default=60)

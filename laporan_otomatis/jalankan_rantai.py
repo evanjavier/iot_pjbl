@@ -15,6 +15,7 @@ from laporan_otomatis.tools.bangkit_nilai import generate_nilai_tex
 from laporan_otomatis.tools.kompilasi_aman import compile_report_safely
 from laporan_otomatis.tools.statistik import compute_statistics
 from platform.basisdata.db import ROOT_DIR
+from platform.ingestion.validator import WIB
 from platform.ota_server.registri import export_registry_csv
 
 
@@ -87,7 +88,7 @@ def run_full_report_chain(
     # 4. Bangkitkan nilai.tex secara aman (anti-injeksi)
     templat_dir = ROOT_DIR / "laporan_otomatis" / "templat"
     nilai_tex = (out_hasil / "nilai.tex") if custom_hasil else (templat_dir / "nilai.tex")
-    gen_time = waktu_pembangkitan or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    gen_time = waktu_pembangkitan or datetime.now(WIB).strftime("%Y-%m-%dT%H:%M:%S+07:00")
     generate_nilai_tex(
         stat_json_path=out_hasil / "stat.json",
         stat_sha_path=out_hasil / "stat.json.sha256",
@@ -100,7 +101,7 @@ def run_full_report_chain(
 
     pdf_path = None
     if not skip_pdf:
-        date_tag = datetime.now(timezone.utc).strftime("%Y%m%d")
+        date_tag = datetime.now(WIB).strftime("%Y%m%d")
         pdf_path = compile_report_safely(
             templat_tex=templat_dir / "laporan.tex",
             nilai_tex=nilai_tex,

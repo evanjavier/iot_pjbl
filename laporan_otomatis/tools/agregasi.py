@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
 from platform.basisdata.db import ROOT_DIR, connect, get_db_path
+from platform.ingestion.validator import parse_iso_wib, to_iso_wib
 
 QUERY_DIR = ROOT_DIR / "laporan_otomatis" / "query"
 
@@ -35,9 +36,11 @@ def run_aggregation(
     dat_dir = out_hasil / "dat"
     dat_dir.mkdir(parents=True, exist_ok=True)
 
-    awal_jam = awal[:13] + ":00:00Z"
-    akhir_jam = akhir[:13] + ":59:59Z"
-    params = {"awal": awal, "akhir": akhir, "awal_jam": awal_jam, "akhir_jam": akhir_jam}
+    awal_wib = to_iso_wib(parse_iso_wib(awal))
+    akhir_wib = to_iso_wib(parse_iso_wib(akhir))
+    awal_jam = awal_wib[:13] + ":00:00+07:00"
+    akhir_jam = akhir_wib[:13] + ":59:59+07:00"
+    params = {"awal": awal_wib, "akhir": akhir_wib, "awal_jam": awal_jam, "akhir_jam": akhir_jam}
 
     conn = connect(get_db_path(db_path))
     try:
@@ -79,7 +82,7 @@ def run_aggregation(
             w.writerow(row)
 
     bundle = {
-        "periode": {"awal": awal, "akhir": akhir},
+        "periode": {"awal": awal_wib, "akhir": akhir_wib},
         "perangkat": perangkat,
         "penerimaan": q1,
         "ketersediaan_episode": q2,

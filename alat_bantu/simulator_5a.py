@@ -16,7 +16,7 @@ import random
 import threading
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
 
 import paho.mqtt.client as mqtt
@@ -24,10 +24,14 @@ import paho.mqtt.client as mqtt
 from platform.broker.mqtt_client import create_mqtt_client
 
 logger = logging.getLogger("simulator_5a")
+WIB = timezone(timedelta(hours=7), name="WIB")
 
 
-def utc_now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+def wib_now_iso() -> str:
+    return datetime.now(WIB).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "+07:00"
+
+
+utc_now_iso = wib_now_iso
 
 
 GAS_CLASSES_P2 = [

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Tuple
@@ -106,22 +106,34 @@ def load_schema(schema_path: str = str(DEFAULT_SCHEMA_PATH)) -> Dict[str, Any]:
     return json.loads(Path(schema_path).read_text(encoding="utf-8"))
 
 
-def utc_now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+WIB = timezone(timedelta(hours=7), name="WIB")
 
 
-def parse_iso_utc(ts_str: str) -> datetime:
+def wib_now_iso() -> str:
+    """Mengembalikan stempel waktu saat ini dalam zona waktu WIB (Asia/Jakarta, +07:00)."""
+    return datetime.now(WIB).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "+07:00"
+
+
+def parse_iso_wib(ts_str: str) -> datetime:
+    """Mengurai string ISO-8601 (UTC 'Z' atau offset apa pun) dan mengonversinya ke WIB (+07:00)."""
     cleaned = ts_str.strip()
     if cleaned.endswith("Z"):
         cleaned = cleaned[:-1] + "+00:00"
     dt = datetime.fromisoformat(cleaned)
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+        dt = dt.replace(tzinfo=WIB)
+    return dt.astimezone(WIB)
 
 
-def to_iso_utc(dt: datetime) -> str:
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+def to_iso_wib(dt: datetime) -> str:
+    """Memformat objek datetime ke string ISO-8601 WIB (+07:00)."""
+    return dt.astimezone(WIB).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "+07:00"
+
+
+# Alias kompatibilitas mundur (semuanya kini mengembalikan/memakai waktu WIB +07:00)
+utc_now_iso = wib_now_iso
+parse_iso_utc = parse_iso_wib
+to_iso_utc = to_iso_wib
 
 
 def parse_topic(topic: str) -> Optional[Tuple[str, str, str]]:
@@ -212,13 +224,13 @@ def _validate_against_schema(
 
 
 def _increment_counter(
-    conn: sqlite3.Connection,
+    conn: Any,
     device_id: str,
     ts_iso: str,
     synthetic: int,
     col: str,
 ) -> None:
-    jam_utc = ts_iso[:13] + ":00:00Z"
+    jam_wib = to_iso_wib(parse_iso_wib(ts_iso))[:13] + ":00:00+07:00"
     conn.execute(
         f"""
         INSERT INTO penghitung_penerimaan (device_id, jam_utc, synthetic, {col})
@@ -226,7 +238,7 @@ def _increment_counter(
         ON CONFLICT(device_id, jam_utc, synthetic)
         DO UPDATE SET {col} = penghitung_penerimaan.{col} + 1
         """,
-        (device_id, jam_utc, synthetic),
+        (device_id, jam_wib, synthetic),
     )
 
 
@@ -487,7 +499,7 @@ def process_mqtt_message(
     ota_ack_hook: Optional[Callable[[Dict[str, Any]], None]] = None,
 ) -> IngestionResult:
     """Memproses satu pesan MQTT masuk: validasi V1-V8, deduplikasi DB, dan penyimpanan."""
-    ts_now = ts_terima or utc_now_iso()
+    ts_now = to_iso_wib(parse_iso_wib(ts_terima)) if ts_terima else wib_now_iso()
     limit_bytes = max_payload_bytes if max_payload_bytes is not None else int(os.getenv("MAX_PAYLOAD_BYTES", DEFAULT_MAX_PAYLOAD_BYTES))
     schema = load_schema(schema_path or str(DEFAULT_SCHEMA_PATH))
 

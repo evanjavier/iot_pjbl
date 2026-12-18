@@ -24,7 +24,13 @@ from pydantic import BaseModel
 from laporan_otomatis.jalankan_rantai import run_full_report_chain
 from platform.basisdata.db import ROOT_DIR, get_db_path, init_db, session
 from platform.ingestion.ingestor import MQTTIngestor
-from platform.ingestion.validator import GAS_CLASSES, normalize_gas_classification
+from platform.ingestion.validator import (
+    GAS_CLASSES,
+    WIB,
+    normalize_gas_classification,
+    parse_iso_wib,
+    to_iso_wib,
+)
 from platform.ota_server.chunker import OTADispatcher
 from platform.ota_server.monitor import get_ota_overview
 from platform.ota_server.registri import list_firmware, register_firmware
@@ -54,7 +60,7 @@ _REPORT_LOCK = threading.Lock()
 
 
 def _range_cutoff(rentang: str) -> Optional[str]:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(WIB)
     mapping = {
         "15m": timedelta(minutes=15),
         "1h": timedelta(hours=1),
@@ -65,19 +71,17 @@ def _range_cutoff(rentang: str) -> Optional[str]:
     delta = mapping.get(rentang)
     if delta is None:
         return None
-    return (now - delta).strftime("%Y-%m-%dT%H:%M:%S") + "Z"
+    return to_iso_wib(now - delta)
 
 
 def _normalize_iso_bound(raw: Optional[str]) -> Optional[str]:
-    """Menormalisasi input tanggal/waktu HTML (`YYYY-MM-DDTHH:MM` atau ISO UTC) ke format perbandingan string UTC."""
+    """Menormalisasi input tanggal/waktu HTML (`YYYY-MM-DDTHH:MM` WIB atau ISO-8601) ke string WIB (`+07:00`)."""
     if not raw or not raw.strip():
         return None
     s = raw.strip()
     if len(s) == 16 and "T" in s:
-        s += ":00Z"
-    elif not s.endswith("Z") and "+" not in s:
-        s += "Z"
-    return s
+        s += ":00+07:00"
+    return to_iso_wib(parse_iso_wib(s))
 
 
 def _query_historical(
@@ -635,9 +639,9 @@ def create_app(
 
     @app.post("/api/laporan/buat")
     def api_laporan_buat(req: CreateReportRequest):
-        now_utc = datetime.now(timezone.utc)
-        t_akhir = _normalize_iso_bound(req.akhir) or now_utc.strftime("%Y-%m-%dT23:59:59Z")
-        t_awal = _normalize_iso_bound(req.awal) or (now_utc - timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z")
+        now_wib = datetime.now(WIB)
+        t_akhir = _normalize_iso_bound(req.akhir) or now_wib.strftime("%Y-%m-%dT23:59:59+07:00")
+        t_awal = _normalize_iso_bound(req.awal) or (now_wib - timedelta(days=1)).strftime("%Y-%m-%dT00:00:00+07:00")
 
         with _REPORT_LOCK:
             try:
@@ -667,7 +671,7 @@ def create_app(
         pdf_path = out_dok_dir / "laporan.pdf"
         if not pdf_path.exists():
             raise HTTPException(status_code=404, detail="Laporan PDF belum dibuat. Klik 'Bangkitkan Laporan PDF' terlebih dahulu.")
-        tag = datetime.now(timezone.utc).strftime("%Y%m%d")
+        tag = datetime.now(WIB).strftime("%Y%m%d")
         return FileResponse(
             path=str(pdf_path),
             media_type="application/pdf",
@@ -703,7 +707,7 @@ def create_app(
             if nilai_tex.exists():
                 zf.write(nilai_tex, "laporan_otomatis/templat/nilai.tex")
 
-        tag = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M")
+        tag = datetime.now(WIB).strftime("%Y%m%d_%H%M")
         return Response(
             content=buf.getvalue(),
             media_type="application/zip",

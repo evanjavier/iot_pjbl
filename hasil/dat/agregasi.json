@@ -6,7 +6,7 @@
       "label_inferensi": "anomali",
       "nilai_inferensi": 25.0,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:00:00.000Z"
+      "ts_efektif": "2026-12-17T15:00:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -14,7 +14,7 @@
       "label_inferensi": "anomali",
       "nilai_inferensi": 28.0,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:00:00.000Z"
+      "ts_efektif": "2026-12-17T15:00:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -22,7 +22,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 25.4,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:02:00.000Z"
+      "ts_efektif": "2026-12-17T15:02:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -30,7 +30,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 28.3,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:02:00.000Z"
+      "ts_efektif": "2026-12-17T15:02:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -38,7 +38,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 25.8,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:04:00.000Z"
+      "ts_efektif": "2026-12-17T15:04:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -46,7 +46,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 28.6,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:04:00.000Z"
+      "ts_efektif": "2026-12-17T15:04:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -54,7 +54,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 26.2,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:06:00.000Z"
+      "ts_efektif": "2026-12-17T15:06:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -62,7 +62,7 @@
       "label_inferensi": "anomali",
       "nilai_inferensi": 28.9,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:06:00.000Z"
+      "ts_efektif": "2026-12-17T15:06:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -70,7 +70,7 @@
       "label_inferensi": "anomali",
       "nilai_inferensi": 26.6,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:08:00.000Z"
+      "ts_efektif": "2026-12-17T15:08:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -78,7 +78,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 29.2,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:08:00.000Z"
+      "ts_efektif": "2026-12-17T15:08:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -86,7 +86,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 27.0,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:10:00.000Z"
+      "ts_efektif": "2026-12-17T15:10:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -94,7 +94,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 29.5,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:10:00.000Z"
+      "ts_efektif": "2026-12-17T15:10:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -102,7 +102,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 27.4,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:12:00.000Z"
+      "ts_efektif": "2026-12-17T15:12:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -110,7 +110,7 @@
       "label_inferensi": "anomali",
       "nilai_inferensi": 29.8,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:12:00.000Z"
+      "ts_efektif": "2026-12-17T15:12:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -118,7 +118,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 27.8,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:14:00.000Z"
+      "ts_efektif": "2026-12-17T15:14:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -126,7 +126,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 30.1,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:14:00.000Z"
+      "ts_efektif": "2026-12-17T15:14:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -134,7 +134,7 @@
       "label_inferensi": "anomali",
       "nilai_inferensi": 28.2,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:16:00.000Z"
+      "ts_efektif": "2026-12-17T15:16:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -142,7 +142,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 30.4,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:16:00.000Z"
+      "ts_efektif": "2026-12-17T15:16:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -150,7 +150,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 28.6,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:18:00.000Z"
+      "ts_efektif": "2026-12-17T15:18:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -158,7 +158,7 @@
       "label_inferensi": "anomali",
       "nilai_inferensi": 30.7,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:18:00.000Z"
+      "ts_efektif": "2026-12-17T15:18:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -166,7 +166,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 29.0,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:20:00.000Z"
+      "ts_efektif": "2026-12-17T15:20:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -174,7 +174,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 31.0,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:20:00.000Z"
+      "ts_efektif": "2026-12-17T15:20:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -182,7 +182,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 29.4,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:22:00.000Z"
+      "ts_efektif": "2026-12-17T15:22:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -190,7 +190,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 31.3,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:22:00.000Z"
+      "ts_efektif": "2026-12-17T15:22:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -198,7 +198,7 @@
       "label_inferensi": "anomali",
       "nilai_inferensi": 29.8,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:24:00.000Z"
+      "ts_efektif": "2026-12-17T15:24:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -206,7 +206,7 @@
       "label_inferensi": "anomali",
       "nilai_inferensi": 31.6,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:24:00.000Z"
+      "ts_efektif": "2026-12-17T15:24:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -214,7 +214,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 30.2,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:26:00.000Z"
+      "ts_efektif": "2026-12-17T15:26:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -222,7 +222,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 31.9,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:26:00.000Z"
+      "ts_efektif": "2026-12-17T15:26:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
@@ -230,7 +230,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 30.6,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:28:00.000Z"
+      "ts_efektif": "2026-12-17T15:28:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
@@ -238,7 +238,7 @@
       "label_inferensi": "normal",
       "nilai_inferensi": 32.2,
       "skor_kepercayaan": 0.92,
-      "ts_efektif": "2026-12-17T08:28:00.000Z"
+      "ts_efektif": "2026-12-17T15:28:00.000+07:00"
     }
   ],
   "jumlah_baris": {
@@ -253,190 +253,190 @@
       "alasan": "shutdown",
       "device_id": "esp32-node-01",
       "durasi_detik": 300.0,
-      "mulai_ts": "2026-12-17T09:00:00.000Z",
-      "selesai_ts": "2026-12-17T09:05:00.000Z"
+      "mulai_ts": "2026-12-17T16:00:00.000+07:00",
+      "selesai_ts": "2026-12-17T16:05:00.000+07:00"
     }
   ],
   "latensi": [
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 22.0,
-      "ts_efektif": "2026-12-17T08:00:00.000Z",
-      "ts_terima": "2026-12-17T08:00:00Z"
+      "ts_efektif": "2026-12-17T15:00:00.000+07:00",
+      "ts_terima": "2026-12-17T15:00:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 23.1,
-      "ts_efektif": "2026-12-17T08:02:00.000Z",
-      "ts_terima": "2026-12-17T08:02:00Z"
+      "ts_efektif": "2026-12-17T15:02:00.000+07:00",
+      "ts_terima": "2026-12-17T15:02:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 24.2,
-      "ts_efektif": "2026-12-17T08:04:00.000Z",
-      "ts_terima": "2026-12-17T08:04:00Z"
+      "ts_efektif": "2026-12-17T15:04:00.000+07:00",
+      "ts_terima": "2026-12-17T15:04:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 25.3,
-      "ts_efektif": "2026-12-17T08:06:00.000Z",
-      "ts_terima": "2026-12-17T08:06:00Z"
+      "ts_efektif": "2026-12-17T15:06:00.000+07:00",
+      "ts_terima": "2026-12-17T15:06:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 26.4,
-      "ts_efektif": "2026-12-17T08:08:00.000Z",
-      "ts_terima": "2026-12-17T08:08:00Z"
+      "ts_efektif": "2026-12-17T15:08:00.000+07:00",
+      "ts_terima": "2026-12-17T15:08:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 27.5,
-      "ts_efektif": "2026-12-17T08:10:00.000Z",
-      "ts_terima": "2026-12-17T08:10:00Z"
+      "ts_efektif": "2026-12-17T15:10:00.000+07:00",
+      "ts_terima": "2026-12-17T15:10:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 28.6,
-      "ts_efektif": "2026-12-17T08:12:00.000Z",
-      "ts_terima": "2026-12-17T08:12:00Z"
+      "ts_efektif": "2026-12-17T15:12:00.000+07:00",
+      "ts_terima": "2026-12-17T15:12:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 29.700000000000003,
-      "ts_efektif": "2026-12-17T08:14:00.000Z",
-      "ts_terima": "2026-12-17T08:14:00Z"
+      "ts_efektif": "2026-12-17T15:14:00.000+07:00",
+      "ts_terima": "2026-12-17T15:14:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 30.8,
-      "ts_efektif": "2026-12-17T08:16:00.000Z",
-      "ts_terima": "2026-12-17T08:16:00Z"
+      "ts_efektif": "2026-12-17T15:16:00.000+07:00",
+      "ts_terima": "2026-12-17T15:16:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 31.9,
-      "ts_efektif": "2026-12-17T08:18:00.000Z",
-      "ts_terima": "2026-12-17T08:18:00Z"
+      "ts_efektif": "2026-12-17T15:18:00.000+07:00",
+      "ts_terima": "2026-12-17T15:18:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 33.0,
-      "ts_efektif": "2026-12-17T08:20:00.000Z",
-      "ts_terima": "2026-12-17T08:20:00Z"
+      "ts_efektif": "2026-12-17T15:20:00.000+07:00",
+      "ts_terima": "2026-12-17T15:20:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 34.1,
-      "ts_efektif": "2026-12-17T08:22:00.000Z",
-      "ts_terima": "2026-12-17T08:22:00Z"
+      "ts_efektif": "2026-12-17T15:22:00.000+07:00",
+      "ts_terima": "2026-12-17T15:22:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 35.2,
-      "ts_efektif": "2026-12-17T08:24:00.000Z",
-      "ts_terima": "2026-12-17T08:24:00Z"
+      "ts_efektif": "2026-12-17T15:24:00.000+07:00",
+      "ts_terima": "2026-12-17T15:24:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 36.3,
-      "ts_efektif": "2026-12-17T08:26:00.000Z",
-      "ts_terima": "2026-12-17T08:26:00Z"
+      "ts_efektif": "2026-12-17T15:26:00.000+07:00",
+      "ts_terima": "2026-12-17T15:26:00.000+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "latensi_ms": 37.400000000000006,
-      "ts_efektif": "2026-12-17T08:28:00.000Z",
-      "ts_terima": "2026-12-17T08:28:00Z"
+      "ts_efektif": "2026-12-17T15:28:00.000+07:00",
+      "ts_terima": "2026-12-17T15:28:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 40.0,
-      "ts_efektif": "2026-12-17T08:00:00.000Z",
-      "ts_terima": "2026-12-17T08:00:00Z"
+      "ts_efektif": "2026-12-17T15:00:00.000+07:00",
+      "ts_terima": "2026-12-17T15:00:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 41.5,
-      "ts_efektif": "2026-12-17T08:02:00.000Z",
-      "ts_terima": "2026-12-17T08:02:00Z"
+      "ts_efektif": "2026-12-17T15:02:00.000+07:00",
+      "ts_terima": "2026-12-17T15:02:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 43.0,
-      "ts_efektif": "2026-12-17T08:04:00.000Z",
-      "ts_terima": "2026-12-17T08:04:00Z"
+      "ts_efektif": "2026-12-17T15:04:00.000+07:00",
+      "ts_terima": "2026-12-17T15:04:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 44.5,
-      "ts_efektif": "2026-12-17T08:06:00.000Z",
-      "ts_terima": "2026-12-17T08:06:00Z"
+      "ts_efektif": "2026-12-17T15:06:00.000+07:00",
+      "ts_terima": "2026-12-17T15:06:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 46.0,
-      "ts_efektif": "2026-12-17T08:08:00.000Z",
-      "ts_terima": "2026-12-17T08:08:00Z"
+      "ts_efektif": "2026-12-17T15:08:00.000+07:00",
+      "ts_terima": "2026-12-17T15:08:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 47.5,
-      "ts_efektif": "2026-12-17T08:10:00.000Z",
-      "ts_terima": "2026-12-17T08:10:00Z"
+      "ts_efektif": "2026-12-17T15:10:00.000+07:00",
+      "ts_terima": "2026-12-17T15:10:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 49.0,
-      "ts_efektif": "2026-12-17T08:12:00.000Z",
-      "ts_terima": "2026-12-17T08:12:00Z"
+      "ts_efektif": "2026-12-17T15:12:00.000+07:00",
+      "ts_terima": "2026-12-17T15:12:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 50.5,
-      "ts_efektif": "2026-12-17T08:14:00.000Z",
-      "ts_terima": "2026-12-17T08:14:00Z"
+      "ts_efektif": "2026-12-17T15:14:00.000+07:00",
+      "ts_terima": "2026-12-17T15:14:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 52.0,
-      "ts_efektif": "2026-12-17T08:16:00.000Z",
-      "ts_terima": "2026-12-17T08:16:00Z"
+      "ts_efektif": "2026-12-17T15:16:00.000+07:00",
+      "ts_terima": "2026-12-17T15:16:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 53.5,
-      "ts_efektif": "2026-12-17T08:18:00.000Z",
-      "ts_terima": "2026-12-17T08:18:00Z"
+      "ts_efektif": "2026-12-17T15:18:00.000+07:00",
+      "ts_terima": "2026-12-17T15:18:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 55.0,
-      "ts_efektif": "2026-12-17T08:20:00.000Z",
-      "ts_terima": "2026-12-17T08:20:00Z"
+      "ts_efektif": "2026-12-17T15:20:00.000+07:00",
+      "ts_terima": "2026-12-17T15:20:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 56.5,
-      "ts_efektif": "2026-12-17T08:22:00.000Z",
-      "ts_terima": "2026-12-17T08:22:00Z"
+      "ts_efektif": "2026-12-17T15:22:00.000+07:00",
+      "ts_terima": "2026-12-17T15:22:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 58.0,
-      "ts_efektif": "2026-12-17T08:24:00.000Z",
-      "ts_terima": "2026-12-17T08:24:00Z"
+      "ts_efektif": "2026-12-17T15:24:00.000+07:00",
+      "ts_terima": "2026-12-17T15:24:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 59.5,
-      "ts_efektif": "2026-12-17T08:26:00.000Z",
-      "ts_terima": "2026-12-17T08:26:00Z"
+      "ts_efektif": "2026-12-17T15:26:00.000+07:00",
+      "ts_terima": "2026-12-17T15:26:00.000+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "latensi_ms": 61.0,
-      "ts_efektif": "2026-12-17T08:28:00.000Z",
-      "ts_terima": "2026-12-17T08:28:00Z"
+      "ts_efektif": "2026-12-17T15:28:00.000+07:00",
+      "ts_terima": "2026-12-17T15:28:00.000+07:00"
     }
   ],
   "ota_baris": [
@@ -447,7 +447,7 @@
       "status_kampanye": "BERHASIL",
       "target_device_id": "esp32-node-01",
       "ts_dibuat": "2026-12-17T09:09:00Z",
-      "ts_selesai": "2026-12-17T09:10:12.000Z"
+      "ts_selesai": "2026-12-17T16:10:12.000+07:00"
     },
     {
       "campaign_id": "cmp-hist-fail",
@@ -456,7 +456,7 @@
       "status_kampanye": "ROLLBACK",
       "target_device_id": "esp32-node-02",
       "ts_dibuat": "2026-12-17T09:09:00Z",
-      "ts_selesai": "2026-12-17T09:12:00.000Z"
+      "ts_selesai": "2026-12-17T16:12:00.000+07:00"
     },
     {
       "campaign_id": "cmp-hist-ok",
@@ -465,7 +465,7 @@
       "status_kampanye": "BERHASIL",
       "target_device_id": "esp32-node-01",
       "ts_dibuat": "2026-12-17T09:09:00Z",
-      "ts_selesai": "2026-12-17T09:10:12.000Z"
+      "ts_selesai": "2026-12-17T16:10:12.000+07:00"
     },
     {
       "campaign_id": "cmp-hist-ok",
@@ -474,7 +474,7 @@
       "status_kampanye": "BERHASIL",
       "target_device_id": "esp32-node-01",
       "ts_dibuat": "2026-12-17T09:09:00Z",
-      "ts_selesai": "2026-12-17T09:10:12.000Z"
+      "ts_selesai": "2026-12-17T16:10:12.000+07:00"
     },
     {
       "campaign_id": "cmp-hist-ok",
@@ -483,7 +483,7 @@
       "status_kampanye": "BERHASIL",
       "target_device_id": "esp32-node-01",
       "ts_dibuat": "2026-12-17T09:09:00Z",
-      "ts_selesai": "2026-12-17T09:10:12.000Z"
+      "ts_selesai": "2026-12-17T16:10:12.000+07:00"
     },
     {
       "campaign_id": "cmp-hist-fail",
@@ -492,7 +492,7 @@
       "status_kampanye": "ROLLBACK",
       "target_device_id": "esp32-node-02",
       "ts_dibuat": "2026-12-17T09:09:00Z",
-      "ts_selesai": "2026-12-17T09:12:00.000Z"
+      "ts_selesai": "2026-12-17T16:12:00.000+07:00"
     }
   ],
   "pembandingan": [
@@ -653,28 +653,28 @@
       "diterima": 15,
       "ditolak": 1,
       "duplikat": 1,
-      "jam_utc": "2026-12-17T08:00:00Z"
+      "jam_utc": "2026-12-17T15:00:00+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "diterima": 15,
       "ditolak": 0,
       "duplikat": 0,
-      "jam_utc": "2026-12-17T08:00:00Z"
+      "jam_utc": "2026-12-17T15:00:00+07:00"
     },
     {
       "device_id": "esp32-node-01",
       "diterima": 5,
       "ditolak": 0,
       "duplikat": 0,
-      "jam_utc": "2026-12-17T09:00:00Z"
+      "jam_utc": "2026-12-17T16:00:00+07:00"
     },
     {
       "device_id": "esp32-node-02",
       "diterima": 1,
       "ditolak": 0,
       "duplikat": 0,
-      "jam_utc": "2026-12-17T09:00:00Z"
+      "jam_utc": "2026-12-17T16:00:00+07:00"
     }
   ],
   "perangkat": [
@@ -690,7 +690,7 @@
     }
   ],
   "periode": {
-    "akhir": "2026-12-17T23:59:59Z",
-    "awal": "2026-12-17T00:00:00Z"
+    "akhir": "2026-12-18T06:59:59.000+07:00",
+    "awal": "2026-12-17T07:00:00.000+07:00"
   }
 }

@@ -12,6 +12,16 @@ function esc(val) {
     .replace(/>/g, "&gt;");
 }
 
+function formatWib(tsStr) {
+  if (!tsStr) return "-";
+  const d = new Date(tsStr);
+  if (Number.isNaN(d.getTime())) return esc(tsStr);
+  const wibMs = d.getTime() + 7 * 3600 * 1000;
+  const w = new Date(wibMs);
+  const pad = (n, len = 2) => String(n).padStart(len, "0");
+  return `${w.getUTCFullYear()}-${pad(w.getUTCMonth() + 1)}-${pad(w.getUTCDate())} ${pad(w.getUTCHours())}:${pad(w.getUTCMinutes())}:${pad(w.getUTCSeconds())} WIB`;
+}
+
 const GAS_ENGLISH_MAP = {
   1: { name: "Ethanol", label: "1 (Ethanol)" },
   2: { name: "Ethylene", label: "2 (Ethylene)" },
@@ -149,7 +159,7 @@ async function refreshAll() {
       <td><strong>${esc(d.fw_versi_aktif)}</strong></td>
       <td><span class="badge badge-info">Slot ${esc(d.slot_aktif || "A")}</span></td>
       <td>${esc(d.mode_aktif || d.mode_terakhir || "live")}</td>
-      <td>${esc(d.terakhir_terlihat)}</td>
+      <td>${formatWib(d.terakhir_terlihat)}</td>
     </tr>
   `).join("") || '<tr><td colspan="8">No devices registered yet.</td></tr>';
 
@@ -157,7 +167,7 @@ async function refreshAll() {
   renderBarChart6Gas(infData.sebaran_gas);
   document.getElementById("tblInference").innerHTML = [...infData.data].reverse().slice(0, 30).map((r) => `
     <tr>
-      <td>${esc(r.ts_efektif)}</td>
+      <td>${formatWib(r.ts_efektif)}</td>
       <td><code>${esc(r.device_id)}</code></td>
       <td>${r.kelas_gas ? `<strong>${esc(r.kelas_gas)}</strong>` : "-"}</td>
       <td><span class="badge badge-info">${esc(formatGasName(r.kelas_gas, r.nama_gas || r.label_inferensi))}</span></td>
@@ -209,7 +219,7 @@ async function refreshAll() {
   document.getElementById("kpiDuplicate").textContent = `${ring.total_duplikat} (${ring.laju_duplikat_persen}%)`;
   document.getElementById("tblDeadLetter").innerHTML = healthData.surat_mati.slice(0, 20).map((s) => `
     <tr>
-      <td>${esc(s.ts_terima)}</td>
+      <td>${formatWib(s.ts_terima)}</td>
       <td><code>${esc(s.topik)}</code></td>
       <td><span class="badge badge-danger">${esc(s.alasan_penolakan)}</span></td>
       <td>${esc(s.ukuran_byte)} B</td>
@@ -220,7 +230,7 @@ async function refreshAll() {
   document.getElementById("kpiAlarms").textContent = alarmData.alarm_aktif.length;
   document.getElementById("tblAlarms").innerHTML = alarmData.riwayat.slice(0, 25).map((a) => `
     <tr>
-      <td>${esc(a.ts_efektif)}</td>
+      <td>${formatWib(a.ts_efektif)}</td>
       <td><code>${esc(a.device_id)}</code></td>
       <td>${esc(a.kode_kejadian)}</td>
       <td><span class="badge ${a.tingkat === "critical" ? "badge-danger" : "badge-warn"}">${esc(a.tingkat)}</span></td>
@@ -347,7 +357,7 @@ async function loadHistorical() {
   document.getElementById("histAvgVal").textContent = ring.rata_nilai !== null && ring.rata_nilai !== undefined ? Number(ring.rata_nilai).toFixed(2) : "-";
   document.getElementById("histAvgLat").textContent = ring.rata_latensi_ms !== null && ring.rata_latensi_ms !== undefined ? Number(ring.rata_latensi_ms).toFixed(2) : "-";
   document.getElementById("histWindow").textContent = ring.waktu_pertama
-    ? `${ring.waktu_pertama} to ${ring.waktu_terakhir}`
+    ? `${formatWib(ring.waktu_pertama)} to ${formatWib(ring.waktu_terakhir)}`
     : "-";
 
   const limit = Number(data.limit);
@@ -361,12 +371,12 @@ async function loadHistorical() {
   const tbody = document.getElementById("histTbody");
   if (data.sumber === "telemetri") {
     thead.innerHTML = `<tr>
-      <th>Timestamp (UTC)</th><th>Device ID</th><th>Subtopic</th><th>FW</th><th>Slot</th>
+      <th>Timestamp (WIB)</th><th>Device ID</th><th>Subtopic</th><th>FW</th><th>Slot</th>
       <th>Class</th><th>Gas / Label</th><th>Value</th><th>Confidence</th><th>Latency (ms)</th>
       <th>Mode</th><th>Range</th><th>msg_id</th>
     </tr>`;
     tbody.innerHTML = data.data.map((r) => `<tr>
-      <td>${esc(r.ts_efektif)}</td>
+      <td>${formatWib(r.ts_efektif)}</td>
       <td><code>${esc(r.device_id)}</code></td>
       <td><code>${esc(r.subtopik)}</code></td>
       <td>${esc(r.fw_version)}</td>
@@ -382,11 +392,11 @@ async function loadHistorical() {
     </tr>`).join("") || '<tr><td colspan="13">No matching historical telemetry records.</td></tr>';
   } else if (data.sumber === "kejadian") {
     thead.innerHTML = `<tr>
-      <th>Timestamp (UTC)</th><th>Device ID</th><th>Subtopic</th><th>Code / State</th>
+      <th>Timestamp (WIB)</th><th>Device ID</th><th>Subtopic</th><th>Code / State</th>
       <th>Severity</th><th>Message</th><th>Mode</th><th>msg_id</th>
     </tr>`;
     tbody.innerHTML = data.data.map((r) => `<tr>
-      <td>${esc(r.ts_efektif)}</td>
+      <td>${formatWib(r.ts_efektif)}</td>
       <td><code>${esc(r.device_id)}</code></td>
       <td><code>${esc(r.subtopik)}</code></td>
       <td><span class="badge badge-info">${esc(r.kode_kejadian)}</span></td>
@@ -397,11 +407,11 @@ async function loadHistorical() {
     </tr>`).join("") || '<tr><td colspan="8">No matching historical events.</td></tr>';
   } else {
     thead.innerHTML = `<tr>
-      <th>Received (UTC)</th><th>Topic Device</th><th>Topic</th>
+      <th>Received (WIB)</th><th>Topic Device</th><th>Topic</th>
       <th>Rejection Reason</th><th>Detail</th><th>Size</th>
     </tr>`;
     tbody.innerHTML = data.data.map((r) => `<tr>
-      <td>${esc(r.ts_terima)}</td>
+      <td>${formatWib(r.ts_terima)}</td>
       <td><code>${esc(r.device_id_topik || "-")}</code></td>
       <td><code>${esc(r.topik)}</code></td>
       <td><span class="badge badge-danger">${esc(r.alasan_penolakan)}</span></td>
@@ -431,10 +441,10 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
 // M7: Automated PDF Report
 // ---------------------------------------------------------------------------
 function initReportDefaultDates() {
-  const now = new Date();
-  const y = now.getUTCFullYear();
-  const m = String(now.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(now.getUTCDate()).padStart(2, "0");
+  const nowWib = new Date(Date.now() + 7 * 3600 * 1000);
+  const y = nowWib.getUTCFullYear();
+  const m = String(nowWib.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(nowWib.getUTCDate()).padStart(2, "0");
   const awalEl = document.getElementById("repAwal");
   const akhirEl = document.getElementById("repAkhir");
   if (!awalEl.value) awalEl.value = `${y}-${m}-${d}T00:00`;
@@ -467,7 +477,7 @@ function renderReportSummary(data) {
 
   const jb = st.jumlah_baris_kueri || {};
   document.getElementById("tblReportMeta").innerHTML = `
-    <tr><td>Data Period (UTC)</td><td><code>${esc(st.periode?.awal)}</code> to <code>${esc(st.periode?.akhir)}</code></td></tr>
+    <tr><td>Data Period (WIB)</td><td><code>${formatWib(st.periode?.awal)}</code> to <code>${formatWib(st.periode?.akhir)}</code></td></tr>
     <tr><td>Generator Version</td><td>${esc(st.versi_pembangkit)}</td></tr>
     <tr><td>Query Row Counts</td><td>Ingestion: ${esc(jb.penerimaan)}, Episodes: ${esc(jb.episode_luring)}, Inference: ${esc(jb.inferensi)}, OTA: ${esc(jb.ota_baris)}</td></tr>
     <tr><td>Label Distribution (G3)</td><td><code>${esc(JSON.stringify(k3.frekuensi_label || {}))}</code></td></tr>

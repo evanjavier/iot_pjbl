@@ -14,13 +14,13 @@
         "diterima": 30,
         "ditolak": 1,
         "duplikat": 1,
-        "jam_utc": "2026-12-17T08:00:00Z"
+        "jam_utc": "2026-12-17T15:00:00+07:00"
       },
       {
         "diterima": 6,
         "ditolak": 0,
         "duplikat": 0,
-        "jam_utc": "2026-12-17T09:00:00Z"
+        "jam_utc": "2026-12-17T16:00:00+07:00"
       }
     ],
     "per_perangkat": [
@@ -255,8 +255,8 @@
     "ukuran_efek_cliffs_delta": -1.0
   },
   "periode": {
-    "akhir": "2026-12-17T23:59:59Z",
-    "awal": "2026-12-17T00:00:00Z"
+    "akhir": "2026-12-18T06:59:59.000+07:00",
+    "awal": "2026-12-17T07:00:00.000+07:00"
   },
   "versi_pembangkit": "1.0.0"
 }

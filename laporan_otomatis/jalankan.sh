@@ -2,8 +2,8 @@
 set -euo pipefail
 
 if [ "$#" -lt 2 ]; then
-  echo "Penggunaan: $0 <awal_iso_utc> <akhir_iso_utc>"
-  echo "Contoh:     $0 2026-12-17T00:00:00Z 2026-12-17T23:59:59Z"
+  echo "Penggunaan: $0 <awal_iso_wib> <akhir_iso_wib>"
+  echo "Contoh:     $0 2026-12-18T00:00:00+07:00 2026-12-18T23:59:59+07:00"
   exit 1
 fi
 
@@ -35,7 +35,7 @@ for gp in laporan_otomatis/gnuplot/*.gp; do
 done
 
 echo "[4/5] Membangkitkan nilai.tex (anti-injeksi)..."
-WAKTU_NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+WAKTU_NOW="$(TZ=Asia/Jakarta date +%Y-%m-%dT%H:%M:%S+07:00)"
 "${PY}" -m laporan_otomatis.tools.bangkit_nilai --waktu "${WAKTU_NOW}"
 
 echo "[5/5] Mengompilasi PDF aman (-no-shell-escape)..."

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from platform.basisdata.db import session
-from platform.ingestion.validator import parse_iso_utc, utc_now_iso
+from platform.ingestion.validator import WIB, parse_iso_wib
 
 TERMINAL_STATES = {"IDLE", "CONFIRMED", "FAILED", "ROLLED_BACK"}
 
@@ -20,7 +20,7 @@ def refresh_stalled_devices(
 ) -> List[Dict[str, Any]]:
     """Menandai perangkat OTA non-terminal sebagai `mandek=1` bila melebihi ambang waktu."""
     threshold = stall_threshold_s if stall_threshold_s is not None else int(os.getenv("OTA_STALL_THRESHOLD_S", "60"))
-    ref_now = now_dt or datetime.now(timezone.utc)
+    ref_now = now_dt or datetime.now(WIB)
     stalled: List[Dict[str, Any]] = []
 
     with session(db_path) as conn:
@@ -46,8 +46,8 @@ def refresh_stalled_devices(
                 d["lama_di_state_detik"] = 0.0
                 continue
 
-            ts_masuk = parse_iso_utc(d["ts_masuk_state"])
-            ts_upd = parse_iso_utc(d["ts_update"])
+            ts_masuk = parse_iso_wib(d["ts_masuk_state"])
+            ts_upd = parse_iso_wib(d["ts_update"])
             lama_state = max(0.0, (ref_now - ts_masuk).total_seconds())
             lama_diam = max(0.0, (ref_now - ts_upd).total_seconds())
             is_stalled = lama_diam >= threshold
@@ -74,7 +74,7 @@ def get_ota_overview(
 ) -> Dict[str, Any]:
     """Mengembalikan ringkasan kampanye aktif, perangkat mandek, dan riwayat kampanye gagal."""
     refresh_stalled_devices(stall_threshold_s=stall_threshold_s, now_dt=now_dt, db_path=db_path)
-    ref_now = now_dt or datetime.now(timezone.utc)
+    ref_now = now_dt or datetime.now(WIB)
 
     with session(db_path) as conn:
         campaigns = [
@@ -95,7 +95,7 @@ def get_ota_overview(
         for c in campaigns:
             if c.get("ts_masuk_state") and c.get("state") not in TERMINAL_STATES:
                 c["lama_di_state_detik"] = round(
-                    max(0.0, (ref_now - parse_iso_utc(c["ts_masuk_state"])).total_seconds()), 2
+                    max(0.0, (ref_now - parse_iso_wib(c["ts_masuk_state"])).total_seconds()), 2
                 )
             else:
                 c["lama_di_state_detik"] = 0.0

@@ -26,7 +26,7 @@ from platform.basisdata.db import ROOT_DIR, init_db, session
 from platform.broker.broker_lokal import LocalMQTTBroker
 from platform.dasbor.app import create_app
 from platform.ingestion.ingestor import MQTTIngestor
-from platform.ingestion.validator import process_mqtt_message
+from platform.ingestion.validator import WIB, process_mqtt_message, wib_now_iso
 from platform.ota_server.chunker import OTADispatcher, slice_firmware_chunks
 from platform.ota_server.manifes import build_manifest
 from platform.ota_server.monitor import get_ota_overview
@@ -114,7 +114,7 @@ def test_ingestion_rules_v1_to_v8(tmp_path):
         r8 = process_mqtt_message(conn, topic, json.dumps(_make_payload(msg_id="v8-1", value=999.0)).encode())
         assert r8.status == "diterima" and r8.di_luar_rentang is True
 
-        # ts_sync=false -> gunakan ts_terima platform
+        # ts_sync=false -> gunakan ts_terima platform (dikonversi ke WIB +07:00)
         r_unsync = process_mqtt_message(
             conn,
             topic,
@@ -123,7 +123,7 @@ def test_ingestion_rules_v1_to_v8(tmp_path):
         )
         assert r_unsync.status == "diterima"
         row_u = conn.execute("SELECT ts_efektif FROM telemetri WHERE msg_id = 'unsync-1'").fetchone()
-        assert row_u["ts_efektif"] == "2026-12-17T11:22:33.000Z"
+        assert row_u["ts_efektif"] == "2026-12-17T18:22:33.000+07:00"
 
 
 # ---------------------------------------------------------------------------
@@ -265,9 +265,10 @@ def test_mqtt_dedup_acl_lwt_and_ota_e2e(tmp_path):
 def test_dashboard_api_d1_to_d6(tmp_path):
     db = init_db(tmp_path / "dsh.db")
     fw = register_firmware("2.0.0", 20000, "fw2.bin", b"XYZ" * 100, "Catatan", db_path=db, firmware_dir=tmp_path / "fw")
+    now_wib = wib_now_iso()
     with session(db) as conn:
         # D1 & D2: Perangkat online dengan fw_version telemetri 1.0.0, slot B, mode replay + 6 kelas gas P2
-        process_mqtt_message(conn, "iot5/kelas5/n1/state/online", json.dumps(_make_payload("n1", online=True, alasan="startup")).encode())
+        process_mqtt_message(conn, "iot5/kelas5/n1/state/online", json.dumps(_make_payload("n1", ts=now_wib, online=True, alasan="startup")).encode())
         gas_samples = [
             (1, "Etanol"),
             (2, "2 (Etilena)"),
@@ -280,19 +281,19 @@ def test_dashboard_api_d1_to_d6(tmp_path):
             process_mqtt_message(
                 conn,
                 "iot5/kelas5/n1/telemetry/inference",
-                json.dumps(_make_payload("n1", fw_version="1.0.0", slot_aktif="B", mode="replay", kelas=k_id, label=lbl, value=110.0 + k_id)).encode(),
+                json.dumps(_make_payload("n1", ts=now_wib, fw_version="1.0.0", slot_aktif="B", mode="replay", kelas=k_id, label=lbl, value=110.0 + k_id)).encode(),
             )
         # Perangkat n2 luring shutdown, n3 luring will
-        process_mqtt_message(conn, "iot5/kelas5/n2/state/online", json.dumps(_make_payload("n2", online=False, alasan="shutdown")).encode())
-        process_mqtt_message(conn, "iot5/kelas5/n3/state/online", json.dumps(_make_payload("n3", online=False, alasan="will")).encode())
+        process_mqtt_message(conn, "iot5/kelas5/n2/state/online", json.dumps(_make_payload("n2", ts=now_wib, online=False, alasan="shutdown")).encode())
+        process_mqtt_message(conn, "iot5/kelas5/n3/state/online", json.dumps(_make_payload("n3", ts=now_wib, online=False, alasan="will")).encode())
         # Alarm D6
-        process_mqtt_message(conn, "iot5/kelas5/n1/event/alarm", json.dumps(_make_payload("n1", alarm_code="TEMP_HI", severity="critical", message="Panas", active=True)).encode())
+        process_mqtt_message(conn, "iot5/kelas5/n1/event/alarm", json.dumps(_make_payload("n1", ts=now_wib, alarm_code="TEMP_HI", severity="critical", message="Panas", active=True)).encode())
 
     # Buat kampanye mandek (ts_update lama) untuk T-DSH-03
     dispatcher = OTADispatcher(db_path=db)
     dispatcher.create_campaign(fw["id"], "n1", "kelas5", campaign_id="cmp-mandek")
     with session(db) as conn:
-        old_ts = (datetime.now(timezone.utc) - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        old_ts = (datetime.now(WIB) - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%S+07:00")
         conn.execute("UPDATE ota_perangkat_status SET ts_masuk_state=?, ts_update=? WHERE campaign_id='cmp-mandek'", (old_ts, old_ts))
 
     app = create_app(
