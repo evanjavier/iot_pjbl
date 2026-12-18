@@ -1,2 +1,2 @@
 id,topik,device_id_topik,alasan_penolakan,detail,ukuran_byte,ts_terima
-6,iot5/kelas5/esp32-node-01/telemetry/inference,esp32-node-01,json_tidak_sah,Expecting property name enclosed in double quotes: line 1 column 2 (char 1),6,2026-12-17T08:05:00Z
+8,iot5/kelas5/esp32-node-01/telemetry/inference,esp32-node-01,json_tidak_sah,Expecting property name enclosed in double quotes: line 1 column 2 (char 1),6,2026-12-17T08:05:00Z

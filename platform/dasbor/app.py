@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import logging
 import os
 import threading
@@ -13,7 +15,7 @@ from typing import Any, Dict, Optional
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -51,6 +53,172 @@ def _range_cutoff(rentang: str) -> Optional[str]:
     if delta is None:
         return None
     return (now - delta).strftime("%Y-%m-%dT%H:%M:%S") + "Z"
+
+
+def _normalize_iso_bound(raw: Optional[str]) -> Optional[str]:
+    """Menormalisasi input tanggal/waktu HTML (`YYYY-MM-DDTHH:MM` atau ISO UTC) ke format perbandingan string UTC."""
+    if not raw or not raw.strip():
+        return None
+    s = raw.strip()
+    if len(s) == 16 and "T" in s:
+        s += ":00Z"
+    elif not s.endswith("Z") and "+" not in s:
+        s += "Z"
+    return s
+
+
+def _query_historical(
+    db_path: Path | str,
+    sumber: str,
+    device_id: Optional[str],
+    subtopik: Optional[str],
+    mode: Optional[str],
+    awal: Optional[str],
+    akhir: Optional[str],
+    exclude_synthetic: bool,
+    limit: int,
+    offset: int,
+) -> Dict[str, Any]:
+    """Mengambil data historis beserta jumlah total & ringkasan secara konsisten di SQLite/PostgreSQL."""
+    t_awal = _normalize_iso_bound(awal)
+    t_akhir = _normalize_iso_bound(akhir)
+    clauses: list[str] = []
+    params: list[Any] = []
+
+    if sumber == "surat_mati":
+        if device_id:
+            clauses.append("device_id_topik = ?")
+            params.append(device_id)
+        if subtopik:
+            clauses.append("alasan_penolakan = ?")
+            params.append(subtopik)
+        if t_awal:
+            clauses.append("ts_terima >= ?")
+            params.append(t_awal)
+        if t_akhir:
+            clauses.append("ts_terima <= ?")
+            params.append(t_akhir)
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+
+        with session(db_path) as conn:
+            total = conn.execute(f"SELECT COUNT(*) AS c FROM surat_mati {where_sql}", params).fetchone()["c"]
+            rows = [
+                dict(r)
+                for r in conn.execute(
+                    f"""
+                    SELECT id, ts_terima, device_id_topik, topik, alasan_penolakan, detail, ukuran_byte
+                    FROM surat_mati
+                    {where_sql}
+                    ORDER BY ts_terima DESC, id DESC
+                    LIMIT ? OFFSET ?
+                    """,
+                    [*params, limit, offset],
+                ).fetchall()
+            ]
+        return {
+            "sumber": sumber,
+            "total": int(total),
+            "limit": limit,
+            "offset": offset,
+            "ringkasan": {"total_baris": int(total), "rata_nilai": None, "rata_latensi_ms": None},
+            "data": rows,
+        }
+
+    # Tabel telemetri atau kejadian
+    if device_id:
+        clauses.append("device_id = ?")
+        params.append(device_id)
+    if subtopik:
+        clauses.append("subtopik = ?")
+        params.append(subtopik)
+    if mode:
+        clauses.append("mode = ?")
+        params.append(mode)
+    if exclude_synthetic:
+        clauses.append("synthetic = 0")
+    if t_awal:
+        clauses.append("ts_efektif >= ?")
+        params.append(t_awal)
+    if t_akhir:
+        clauses.append("ts_efektif <= ?")
+        params.append(t_akhir)
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+
+    with session(db_path) as conn:
+        if sumber == "telemetri":
+            agg = dict(
+                conn.execute(
+                    f"""
+                    SELECT COUNT(*) AS total_baris,
+                           AVG(nilai_inferensi) AS rata_nilai,
+                           AVG(latensi_ms) AS rata_latensi_ms,
+                           MIN(ts_efektif) AS waktu_pertama,
+                           MAX(ts_efektif) AS waktu_terakhir
+                    FROM telemetri
+                    {where_sql}
+                    """,
+                    params,
+                ).fetchone()
+            )
+            rows = [
+                dict(r)
+                for r in conn.execute(
+                    f"""
+                    SELECT id, ts_efektif, ts_terima, device_id, tenant, subtopik, fw_version,
+                           mode, synthetic, label_inferensi, nilai_inferensi, skor_kepercayaan,
+                           latensi_ms, di_luar_rentang, msg_id
+                    FROM telemetri
+                    {where_sql}
+                    ORDER BY ts_efektif DESC, id DESC
+                    LIMIT ? OFFSET ?
+                    """,
+                    [*params, limit, offset],
+                ).fetchall()
+            ]
+        else:
+            agg = dict(
+                conn.execute(
+                    f"""
+                    SELECT COUNT(*) AS total_baris,
+                           MIN(ts_efektif) AS waktu_pertama,
+                           MAX(ts_efektif) AS waktu_terakhir
+                    FROM kejadian
+                    {where_sql}
+                    """,
+                    params,
+                ).fetchone()
+            )
+            agg["rata_nilai"] = None
+            agg["rata_latensi_ms"] = None
+            rows = [
+                dict(r)
+                for r in conn.execute(
+                    f"""
+                    SELECT id, ts_efektif, ts_terima, device_id, tenant, subtopik,
+                           mode, synthetic, kode_kejadian, tingkat, pesan, aktif, diakui, msg_id
+                    FROM kejadian
+                    {where_sql}
+                    ORDER BY ts_efektif DESC, id DESC
+                    LIMIT ? OFFSET ?
+                    """,
+                    [*params, limit, offset],
+                ).fetchall()
+            ]
+
+    return {
+        "sumber": sumber,
+        "total": int(agg["total_baris"] or 0),
+        "limit": limit,
+        "offset": offset,
+        "ringkasan": {
+            "total_baris": int(agg["total_baris"] or 0),
+            "rata_nilai": round(float(agg["rata_nilai"]), 3) if agg.get("rata_nilai") is not None else None,
+            "rata_latensi_ms": round(float(agg["rata_latensi_ms"]), 2) if agg.get("rata_latensi_ms") is not None else None,
+            "waktu_pertama": agg.get("waktu_pertama"),
+            "waktu_terakhir": agg.get("waktu_terakhir"),
+        },
+        "data": rows,
+    }
 
 
 def create_app(
@@ -337,6 +505,68 @@ def create_app(
             t.start()
 
         return {"manifest": created["manifest"]}
+
+    # D7: Historical Data (halaman/tab terpisah khusus penelusuran dan ekspor data historis)
+    @app.get("/api/historis")
+    def api_historis(
+        sumber: str = Query(default="telemetri", pattern="^(telemetri|kejadian|surat_mati)$"),
+        device_id: Optional[str] = Query(default=None),
+        subtopik: Optional[str] = Query(default=None),
+        mode: Optional[str] = Query(default=None, pattern="^(|live|replay)$"),
+        awal: Optional[str] = Query(default=None),
+        akhir: Optional[str] = Query(default=None),
+        exclude_synthetic: bool = Query(default=True),
+        limit: int = Query(default=100, ge=1, le=1000),
+        offset: int = Query(default=0, ge=0),
+    ):
+        return _query_historical(
+            db_path=resolved_db,
+            sumber=sumber,
+            device_id=device_id or None,
+            subtopik=subtopik or None,
+            mode=mode or None,
+            awal=awal,
+            akhir=akhir,
+            exclude_synthetic=exclude_synthetic,
+            limit=limit,
+            offset=offset,
+        )
+
+    @app.get("/api/historis/ekspor")
+    def api_historis_ekspor(
+        sumber: str = Query(default="telemetri", pattern="^(telemetri|kejadian|surat_mati)$"),
+        device_id: Optional[str] = Query(default=None),
+        subtopik: Optional[str] = Query(default=None),
+        mode: Optional[str] = Query(default=None, pattern="^(|live|replay)$"),
+        awal: Optional[str] = Query(default=None),
+        akhir: Optional[str] = Query(default=None),
+        exclude_synthetic: bool = Query(default=True),
+    ):
+        result = _query_historical(
+            db_path=resolved_db,
+            sumber=sumber,
+            device_id=device_id or None,
+            subtopik=subtopik or None,
+            mode=mode or None,
+            awal=awal,
+            akhir=akhir,
+            exclude_synthetic=exclude_synthetic,
+            limit=5000,
+            offset=0,
+        )
+        rows = result["data"]
+        buf = io.StringIO()
+        if rows:
+            writer = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(rows)
+        else:
+            buf.write("kosong\n")
+        return Response(
+            content=buf.getvalue(),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="historis_{sumber}.csv"'},
+        )
 
     return app
 

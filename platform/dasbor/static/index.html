@@ -21,7 +21,14 @@
     </div>
   </header>
 
-  <main class="container">
+  <nav class="tab-nav" aria-label="Navigasi Dasbor">
+    <div class="tab-nav-inner">
+      <button type="button" class="tab-btn active" data-tab="live">Pemantauan Langsung (D1&ndash;D6)</button>
+      <button type="button" class="tab-btn" data-tab="historical">D7 &mdash; Historical Data</button>
+    </div>
+  </nav>
+
+  <main class="container" id="tab-live">
     <!-- D5: Ringkasan Kesehatan Penerimaan -->
     <section class="kpi-grid">
       <article class="kpi-card">
@@ -213,6 +220,103 @@
           </table>
         </div>
       </section>
+    </section>
+  </main>
+
+  <!-- D7: Tab Khusus Historical Data -->
+  <main class="container hidden" id="tab-historical">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>D7 &mdash; Historical Data (Arsip Telemetri, Kejadian &amp; Surat Mati)</h2>
+        <div class="filter-bar">
+          <button type="button" id="btnHistApply" class="btn btn-primary">Terapkan Filter</button>
+          <button type="button" id="btnHistReset" class="btn btn-secondary">Reset</button>
+          <button type="button" id="btnHistExport" class="btn btn-secondary">Unduh CSV</button>
+        </div>
+      </div>
+      <div class="hist-filters">
+        <label class="field">
+          <span>Sumber Tabel</span>
+          <select id="histSumber">
+            <option value="telemetri" selected>Telemetri</option>
+            <option value="kejadian">Kejadian (Alarm / State / OTA)</option>
+            <option value="surat_mati">Surat Mati (Dead-Letter)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Perangkat</span>
+          <select id="histDevice">
+            <option value="">Semua Perangkat</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Subtopik / Alasan</span>
+          <select id="histSubtopik">
+            <option value="">Semua Subtopik</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Mode</span>
+          <select id="histMode">
+            <option value="">Semua Mode</option>
+            <option value="live">live</option>
+            <option value="replay">replay</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Dari Waktu (UTC)</span>
+          <input type="datetime-local" id="histAwal" />
+        </label>
+        <label class="field">
+          <span>Sampai Waktu (UTC)</span>
+          <input type="datetime-local" id="histAkhir" />
+        </label>
+        <label class="field">
+          <span>Baris / Halaman</span>
+          <select id="histLimit">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="250">250</option>
+            <option value="500">500</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <span class="kpi-label">Total Catatan Cocok</span>
+        <strong class="kpi-value" id="histTotal">0</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Rata-rata Nilai</span>
+        <strong class="kpi-value" id="histAvgVal">-</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Rata-rata Latensi (ms)</span>
+        <strong class="kpi-value" id="histAvgLat">-</strong>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Rentang Waktu Terfilter</span>
+        <strong class="kpi-value hist-range-val" id="histWindow">-</strong>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Tabel Rekaman Historis</h2>
+        <div class="filter-bar hist-pager">
+          <span id="histPageInfo" class="subtitle" style="margin:0;">Halaman 1</span>
+          <button type="button" id="btnHistPrev" class="btn btn-secondary btn-sm">Sebelumnya</button>
+          <button type="button" id="btnHistNext" class="btn btn-secondary btn-sm">Berikutnya</button>
+        </div>
+      </div>
+      <div class="table-wrap hist-table-wrap">
+        <table>
+          <thead id="histThead"></thead>
+          <tbody id="histTbody"></tbody>
+        </table>
+      </div>
     </section>
   </main>
 

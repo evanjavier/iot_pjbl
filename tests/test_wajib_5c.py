@@ -293,6 +293,24 @@ def test_dashboard_api_d1_to_d6(tmp_path):
     alarms = client.get("/api/alarm").json()
     assert len(alarms["alarm_aktif"]) == 1
 
+    # D7: Tab & API Historical Data (telemetri, kejadian, ekspor CSV)
+    html_res = client.get("/")
+    assert html_res.status_code == 200
+    assert 'data-tab="historical"' in html_res.text and 'id="tab-historical"' in html_res.text
+
+    hist_tel = client.get("/api/historis?sumber=telemetri&device_id=n1").json()
+    assert hist_tel["total"] == 1
+    assert hist_tel["data"][0]["fw_version"] == "1.0.0"
+
+    hist_kej = client.get("/api/historis?sumber=kejadian&subtopik=event/alarm").json()
+    assert hist_kej["total"] == 1
+    assert hist_kej["data"][0]["kode_kejadian"] == "TEMP_HI"
+
+    csv_res = client.get("/api/historis/ekspor?sumber=telemetri")
+    assert csv_res.status_code == 200
+    assert "text/csv" in csv_res.headers["content-type"]
+    assert "n1" in csv_res.text
+
 
 # ---------------------------------------------------------------------------
 # 5. Statistik, Laporan Otomatis & Keamanan (T-STA, T-REP, T-SEC) + Hasil Real
@@ -343,6 +361,7 @@ def test_statistics_report_pipeline_and_security(tmp_path):
     dispatcher.create_campaign(fw["id"], "esp32-node-01", "kelas5", campaign_id="cmp-hist-ok")
     dispatcher.create_campaign(fw["id"], "esp32-node-02", "kelas5", campaign_id="cmp-hist-fail")
     with session(db) as conn:
+        conn.execute("UPDATE ota_kampanye SET ts_dibuat = '2026-12-17T09:09:00Z' WHERE campaign_id IN ('cmp-hist-ok', 'cmp-hist-fail')")
         for st, ts_s in [("DOWNLOADING", "2026-12-17T09:10:00Z"), ("VERIFYING", "2026-12-17T09:10:08Z"), ("CONFIRMED", "2026-12-17T09:10:12Z")]:
             process_mqtt_message(conn, "iot5/kelas5/esp32-node-01/ota/status", json.dumps(_make_payload("esp32-node-01", f"ota-ok-{st}", ts=ts_s, campaign_id="cmp-hist-ok", state=st)).encode(), ts_terima=ts_s)
         process_mqtt_message(conn, "iot5/kelas5/esp32-node-02/ota/status", json.dumps(_make_payload("esp32-node-02", "ota-rb-1", ts="2026-12-17T09:12:00Z", campaign_id="cmp-hist-fail", state="ROLLED_BACK", error_code="BOOT_FAIL", error_message="Self-test gagal")).encode(), ts_terima="2026-12-17T09:12:00Z")
