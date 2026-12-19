@@ -137,6 +137,7 @@ def test_ingestion_rules_v1_to_v8(tmp_path):
             "label_idx": 2,
             "label": None,
             "skor": [0.1, -0.3, 1.8, 0.0, -0.9, 0.2],
+            "confidence": 0.67,
             "nilai": None,
             "nilai_satuan": None,
             "latensi_inferensi_us": 161,
@@ -144,8 +145,8 @@ def test_ingestion_rules_v1_to_v8(tmp_path):
         }
         r_5a_inf = process_mqtt_message(conn, "iot5/kelas5/g02-b01/telemetry/inference", json.dumps(p_5a_inf).encode())
         assert r_5a_inf.status == "diterima" and r_5a_inf.di_luar_rentang is False
-        row_5a = conn.execute("SELECT kelas_gas, nama_gas, latensi_ms FROM telemetri WHERE msg_id = 'g02-b01-b0007-000000123'").fetchone()
-        assert row_5a["kelas_gas"] == 3 and row_5a["nama_gas"] == "Amonia" and abs(row_5a["latensi_ms"] - 0.161) < 1e-6
+        row_5a = conn.execute("SELECT kelas_gas, nama_gas, skor_kepercayaan, latensi_ms FROM telemetri WHERE msg_id = 'g02-b01-b0007-000000123'").fetchone()
+        assert row_5a["kelas_gas"] == 3 and row_5a["nama_gas"] == "Amonia" and abs(row_5a["skor_kepercayaan"] - 0.67) < 1e-6 and abs(row_5a["latensi_ms"] - 0.161) < 1e-6
 
         p_5a_raw = {
             "schema_version": "1.0",

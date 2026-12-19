@@ -91,7 +91,8 @@ Ukuran maksimum setiap pesan JSON: **4096 byte** (lebih dari itu ditolak ke sura
 }
 ```
 Daftar 6 Kelas Gas P2 yang dikenali otomatis: `1 (Etanol)` / `label_idx: 0`, `2 (Etilena)` / `label_idx: 1`, `3 (Amonia)` / `label_idx: 2`, `4 (Asetaldehida)` / `label_idx: 3`, `5 (Aseton)` / `label_idx: 4`, `6 (Toluena)` / `label_idx: 5`.  
-Rentang sah V8: `confidence` `[0.0, 1.0]`, `value` / `nilai` `[0.0, 1000.0]` ppm (mengikuti Tabel 4.3 D2 untuk amonia dan aseton), `latency_ms` `[0.0, 60000.0]` (`latensi_inferensi_us` `[0, 60000000]`).
+Medan `skor` memuat keluaran linear mentah 6 kelas (*logits*), dan `confidence` `[0.0, 1.0]` opsional memuat probabilitas hasil softmax.  
+Rentang sah V8: `confidence` `[0.0, 1.0]`, `value` / `nilai` `[0.0, 1000.0]` ppm (disiapkan untuk medan konsentrasi), `latency_ms` `[0.0, 60000.0]` (`latensi_inferensi_us` `[0, 60000000]`).
 
 ### `telemetry/raw`
 ```json
@@ -135,6 +136,7 @@ Rentang sah V8: `temperature_c` `[-40, 125]`, `humidity_pct` `[0, 100]`, `vibrat
 Rentang sah V8: `rssi_dbm` `[-120, 0]`, `cpu_pct` `[0, 100]`, `temp_mcu_c` `[-40, 125]`.
 
 ### `event/alarm`
+Daftar nilai `jenis` alarm yang dibekukan: `GAS_HIGH`, `INFER_LATENCY_HIGH`, `HEAP_LOW`, `MQTT_RECONNECT_HIGH`, `OTA_FAIL` (tanpa kewajiban medan `active` pada muatan 5A; platform menandai alarm masuk sebagai aktif).
 ```json
 {
   "schema_version": "1.0",

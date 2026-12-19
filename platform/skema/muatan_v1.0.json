@@ -59,6 +59,7 @@
               "minItems": 6,
               "maxItems": 6
             },
+            "confidence": { "type": ["number", "null"] },
             "nilai": { "type": ["number", "null"] },
             "nilai_satuan": { "type": ["string", "null"], "maxLength": 16 },
             "latensi_inferensi_us": { "type": "integer", "minimum": 0 },
