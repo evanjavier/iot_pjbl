@@ -110,9 +110,127 @@ def test_ingestion_rules_v1_to_v8(tmp_path):
         r6 = process_mqtt_message(conn, topic, json.dumps(p_big).encode())
         assert r6.status == "ditolak" and r6.alasan == "terlalu_besar"
 
-        # V8: Nilai di luar rentang -> tetap disimpan & ditandai di_luar_rentang=1
-        r8 = process_mqtt_message(conn, topic, json.dumps(_make_payload(msg_id="v8-1", value=999.0)).encode())
+        # V8: Nilai di luar rentang [0, 1000] ppm -> tetap disimpan & ditandai di_luar_rentang=1
+        r8_in = process_mqtt_message(conn, topic, json.dumps(_make_payload(msg_id="v8-ok", value=999.0)).encode())
+        assert r8_in.status == "diterima" and r8_in.di_luar_rentang is False
+        r8 = process_mqtt_message(conn, topic, json.dumps(_make_payload(msg_id="v8-1", value=1200.0)).encode())
         assert r8.status == "diterima" and r8.di_luar_rentang is True
+
+        # Kontrak usulan 5A: label_idx 0..5, latensi_inferensi_us, telemetry/raw kanal, health, state/online status/boot, dan V5 tenant mismatch
+        r_tenant_bad = process_mqtt_message(conn, topic, json.dumps(_make_payload(msg_id="v5-tenant", tenant="kelompok_asing")).encode())
+        assert r_tenant_bad.status == "ditolak" and r_tenant_bad.alasan == "id_tidak_cocok"
+
+        p_5a_inf = {
+            "schema_version": "1.0",
+            "device_id": "g02-b01",
+            "tenant": "kelas5",
+            "msg_id": "g02-b01-b0007-000000123",
+            "ts": "2026-12-20T10:00:05Z",
+            "ts_sync": True,
+            "uptime_ms": 3600000,
+            "fw_version": "1.0.0",
+            "mode": "replay",
+            "synthetic": False,
+            "model_id": "P2-v1",
+            "model_sha256": "abc123",
+            "tugas": "klasifikasi",
+            "label_idx": 2,
+            "label": None,
+            "skor": [0.1, -0.3, 1.8, 0.0, -0.9, 0.2],
+            "nilai": None,
+            "nilai_satuan": None,
+            "latensi_inferensi_us": 161,
+            "sumber_cuplikan": "D2:batch08:baris00042",
+        }
+        r_5a_inf = process_mqtt_message(conn, "iot5/kelas5/g02-b01/telemetry/inference", json.dumps(p_5a_inf).encode())
+        assert r_5a_inf.status == "diterima" and r_5a_inf.di_luar_rentang is False
+        row_5a = conn.execute("SELECT kelas_gas, nama_gas, latensi_ms FROM telemetri WHERE msg_id = 'g02-b01-b0007-000000123'").fetchone()
+        assert row_5a["kelas_gas"] == 3 and row_5a["nama_gas"] == "Amonia" and abs(row_5a["latensi_ms"] - 0.161) < 1e-6
+
+        p_5a_raw = {
+            "schema_version": "1.0",
+            "device_id": "g02-b01",
+            "tenant": "kelas5",
+            "msg_id": "g02-b01-b0007-000000124",
+            "ts": "2026-12-20T10:00:06Z",
+            "ts_sync": True,
+            "uptime_ms": 3601000,
+            "fw_version": "1.0.0",
+            "mode": "replay",
+            "synthetic": False,
+            "kanal": ["s00", "s01", "s02", "s03"],
+            "nilai_adc": [1024, 2048, 512, 768],
+            "nilai_satuan": "LSB",
+            "resistansi_kohm": [12.3, 18.4, 9.1, 14.2],
+            "suhu_c": None,
+            "kelembapan_rh": None,
+        }
+        r_5a_raw = process_mqtt_message(conn, "iot5/kelas5/g02-b01/telemetry/raw", json.dumps(p_5a_raw).encode())
+        assert r_5a_raw.status == "diterima"
+
+        p_5a_st = {
+            "schema_version": "1.0",
+            "device_id": "g02-b01",
+            "tenant": "kelas5",
+            "msg_id": "g02-b01-b0007-000000125",
+            "ts": "2026-12-20T10:00:07Z",
+            "ts_sync": True,
+            "uptime_ms": 3602000,
+            "fw_version": "1.0.0",
+            "mode": "live",
+            "synthetic": False,
+            "status": "online",
+            "alasan": "boot",
+            "slot_aktif": "B",
+        }
+        r_5a_st = process_mqtt_message(conn, "iot5/kelas5/g02-b01/state/online", json.dumps(p_5a_st).encode())
+        assert r_5a_st.status == "diterima"
+        dev_5a = conn.execute("SELECT status_koneksi, slot_aktif FROM perangkat WHERE device_id = 'g02-b01'").fetchone()
+        assert dev_5a["status_koneksi"] == "daring" and dev_5a["slot_aktif"] == "B"
+
+        p_5a_hlt = {
+            "schema_version": "1.0",
+            "device_id": "g02-b01",
+            "tenant": "kelas5",
+            "msg_id": "g02-b01-b0007-000000126",
+            "ts": "2026-12-20T10:00:08Z",
+            "ts_sync": True,
+            "uptime_ms": 3603000,
+            "fw_version": "1.0.0",
+            "mode": "live",
+            "synthetic": False,
+            "heap_bebas_byte": 140000,
+            "rssi_dbm": -65,
+            "reconnect_count": 0,
+            "publish_gagal_count": 0,
+            "reset_reason": "POWERON",
+            "slot_aktif": "B",
+        }
+        assert process_mqtt_message(conn, "iot5/kelas5/g02-b01/telemetry/health", json.dumps(p_5a_hlt).encode()).status == "diterima"
+
+        p_5a_alm = {
+            "schema_version": "1.0",
+            "device_id": "g02-b01",
+            "tenant": "kelas5",
+            "msg_id": "g02-b01-b0007-000000127",
+            "ts": "2026-12-20T10:00:09Z",
+            "ts_sync": True,
+            "uptime_ms": 3604000,
+            "fw_version": "1.0.0",
+            "mode": "live",
+            "synthetic": False,
+            "jenis": "GAS_AMMONIA_HIGH",
+            "tingkat": "peringatan",
+            "nilai_pemicu": 850.0,
+            "ambang": 800.0,
+            "pesan": "Konsentrasi mendekati batas",
+        }
+        assert process_mqtt_message(conn, "iot5/kelas5/g02-b01/event/alarm", json.dumps(p_5a_alm).encode()).status == "diterima"
+        alm_row = conn.execute("SELECT kode_kejadian, tingkat, aktif FROM kejadian WHERE msg_id = 'g02-b01-b0007-000000127'").fetchone()
+        assert alm_row["kode_kejadian"] == "GAS_AMMONIA_HIGH" and alm_row["tingkat"] == "warning" and alm_row["aktif"] == 1
+
+        man = build_manifest("cmp-5a", "g02-b01", "kelas5", {"fw_version": "1.1.0", "fw_version_code": 10100, "fw_sha256": "abc", "fw_size_byte": 1024})
+        assert man["chunk_encoding"] == "base64" and man["timeout_self_test_s"] == 60 and man["allow_downgrade"] is False
 
         # ts_sync=false -> gunakan ts_terima platform (dikonversi ke WIB +07:00)
         r_unsync = process_mqtt_message(

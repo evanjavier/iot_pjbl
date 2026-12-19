@@ -15,9 +15,12 @@ def build_manifest(
     firmware: Dict[str, Any],
     chunk_size_byte: int = 512,
     timeout_unduh_s: int = 120,
+    timeout_self_test_s: int = 60,
+    min_fw_version_code: int = 0,
+    allow_downgrade: bool = False,
     ts: str | None = None,
 ) -> Dict[str, Any]:
-    """Membangkitkan muatan JSON `ota/offer` sesuai kontrak Lampiran B."""
+    """Membangkitkan muatan JSON `ota/offer` sesuai kontrak Lampiran B & v1.0."""
     if chunk_size_byte <= 0:
         raise ValueError("chunk_size_byte harus > 0")
     fw_size = int(firmware["fw_size_byte"])
@@ -34,7 +37,11 @@ def build_manifest(
         "fw_size_byte": fw_size,
         "chunk_size_byte": int(chunk_size_byte),
         "chunk_count": chunk_count,
+        "chunk_encoding": "base64",
+        "min_fw_version_code": int(min_fw_version_code),
+        "allow_downgrade": bool(allow_downgrade),
         "timeout_unduh_s": int(timeout_unduh_s),
+        "timeout_self_test_s": int(timeout_self_test_s),
         "ts": ts or utc_now_iso(),
         "catatan": firmware.get("catatan_perubahan") or "",
     }

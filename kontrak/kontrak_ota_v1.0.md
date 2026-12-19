@@ -35,7 +35,11 @@ Topik: `iot5/{tenant}/{device_id}/ota/offer`
   "fw_size_byte": 4096,
   "chunk_size_byte": 512,
   "chunk_count": 8,
+  "chunk_encoding": "base64",
+  "min_fw_version_code": 0,
+  "allow_downgrade": false,
   "timeout_unduh_s": 120,
+  "timeout_self_test_s": 60,
   "ts": "2026-12-17T10:05:00Z",
   "catatan": "Perbaikan kalibrasi sensor suhu dan patch stabilitas MQTT"
 }

@@ -16,10 +16,10 @@ iot5/{tenant}/{device_id}/{kategori}/{subtopik}
 | Arah | Kategori/Subtopik | QoS | Retain | Deskripsi |
 | :--- | :--- | :---: | :---: | :--- |
 | **5A → 5C** | `telemetry/inference` | 1 | `false` | Hasil inferensi model di perangkat + latensi & label |
-| **5A → 5C** | `telemetry/raw` | 0 / 1 | `false` | Pembacaan sensor mentah |
+| **5A → 5C** | `telemetry/raw` | 0 | `false` | Pembacaan sensor mentah |
 | **5A → 5C** | `telemetry/health` | 1 | `false` | Kesehatan perangkat (heap, RSSI, uptime, fw_version) |
 | **5A → 5C** | `event/alarm` | 1 | `false` | Kejadian alarm (ambang batas, anomali, error) |
-| **5A → 5C** | `state/online` | 1 | `true` | Status koneksi 3 keadaan (`startup`/`heartbeat`, `shutdown`, `will` via LWT) |
+| **5A → 5C** | `state/online` | 1 | `true` | Status koneksi 3 keadaan (`boot`/`startup`/`heartbeat`, `shutdown`, `will` via LWT) |
 | **5A → 5C** | `ota/status` | 1 | `false` | Laporan transisi 10 keadaan OTA dari perangkat |
 | **5A → 5C** | `ota/ack` | 1 | `false` | Konfirmasi (`ok`) atau permintaan ulang (`nack`/`hash_mismatch`) per potongan |
 | **5C → 5A** | `ota/offer` | 1 | `false` | Penawaran pembaruan OTA & manifes JSON |
@@ -58,7 +58,7 @@ Ukuran maksimum setiap pesan JSON: **4096 byte** (lebih dari itu ditolak ke sura
 2. **V2 (`versi_tidak_dikenal`)**: `schema_version` harus `"1.0"`.
 3. **V3 (`medan_hilang`)**: Semua medan wajib amplop dan medan wajib subtopik harus ada.
 4. **V4 (`tipe_salah`)**: Tipe data harus sesuai `platform/skema/muatan_v1.0.json`.
-5. **V5 (`id_tidak_cocok`)**: `payload.device_id` harus persis sama dengan `{device_id}` pada topik MQTT.
+5. **V5 (`id_tidak_cocok`)**: `payload.device_id` harus persis sama dengan `{device_id}` pada topik MQTT dan `payload.tenant` harus persis sama dengan `{tenant}` pada topik MQTT.
 6. **V6 (`terlalu_besar`)**: Ukuran byte mentah `<= 4096` byte.
 7. **V7 (Deduplikasi QoS 1)**: Pasangan `(device_id, msg_id)` yang sudah pernah diterima dibuang secara diam-diam oleh basis data (`UNIQUE constraint`) dan dicatat ke penghitung `duplikat` (bukan surat mati).
 8. **V8 (`di_luar_rentang`)**: Nilai numerik di luar rentang fisika tetap disimpan ke basis data dan ditandai `di_luar_rentang = 1`.
@@ -90,8 +90,8 @@ Ukuran maksimum setiap pesan JSON: **4096 byte** (lebih dari itu ditolak ke sura
   "unit": "ppm"
 }
 ```
-Daftar 6 Kelas Gas P2 yang dikenali otomatis: `1 (Etanol)`, `2 (Etilena)`, `3 (Amonia)`, `4 (Asetaldehida)`, `5 (Aseton)`, `6 (Toluena)`.  
-Rentang sah V8: `confidence` `[0.0, 1.0]`, `value` `[-50.0, 500.0]`, `latency_ms` `[0.0, 60000.0]`.
+Daftar 6 Kelas Gas P2 yang dikenali otomatis: `1 (Etanol)` / `label_idx: 0`, `2 (Etilena)` / `label_idx: 1`, `3 (Amonia)` / `label_idx: 2`, `4 (Asetaldehida)` / `label_idx: 3`, `5 (Aseton)` / `label_idx: 4`, `6 (Toluena)` / `label_idx: 5`.  
+Rentang sah V8: `confidence` `[0.0, 1.0]`, `value` / `nilai` `[0.0, 1000.0]` ppm (mengikuti Tabel 4.3 D2 untuk amonia dan aseton), `latency_ms` `[0.0, 60000.0]` (`latensi_inferensi_us` `[0, 60000000]`).
 
 ### `telemetry/raw`
 ```json
@@ -171,4 +171,4 @@ Saat mati terencana (*graceful shutdown*), perangkat menerbitkan `online: false,
   "alasan": "startup"
 }
 ```
-Nilai `alasan` yang sah: `"startup"`, `"heartbeat"`, `"shutdown"`, `"will"`.
+Nilai `alasan` yang sah: `"boot"`, `"startup"`, `"heartbeat"`, `"shutdown"`, `"will"`. Platform menerima baik `"online": true|false` maupun `"status": "online"|"offline"`.

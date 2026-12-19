@@ -19,7 +19,7 @@ logger = logging.getLogger("ingestion")
 
 SUBSCRIPTION_TOPICS = [
     ("iot5/+/+/telemetry/inference", 1),
-    ("iot5/+/+/telemetry/raw", 1),
+    ("iot5/+/+/telemetry/raw", 0),
     ("iot5/+/+/telemetry/health", 1),
     ("iot5/+/+/event/alarm", 1),
     ("iot5/+/+/state/online", 1),

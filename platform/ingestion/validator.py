@@ -177,6 +177,7 @@ def _validate_against_schema(
     subtopik: str,
     topic_device_id: str,
     schema: Dict[str, Any],
+    topic_tenant: Optional[str] = None,
 ) -> Optional[Tuple[str, str]]:
     """Menjalankan aturan V2, V3, V4, V5 berbasis berkas skema JSON."""
     # V2: versi skema tidak dikenal (bila medan ada tapi bukan versi yang didukung)
@@ -197,9 +198,11 @@ def _validate_against_schema(
             return "medan_hilang", err.message
         return "tipe_salah", err.message
 
-    # V5: device_id muatan != device_id topik
+    # V5: device_id atau tenant muatan != topik
     if payload["device_id"] != topic_device_id:
         return "id_tidak_cocok", f"payload='{payload['device_id']}' != topik='{topic_device_id}'"
+    if topic_tenant is not None and payload["tenant"] != topic_tenant:
+        return "id_tidak_cocok", f"tenant payload='{payload['tenant']}' != topik='{topic_tenant}'"
 
     # Validasi format timestamp ISO-8601
     try:
@@ -216,6 +219,15 @@ def _validate_against_schema(
     sub_errors = sorted(sub_validator.iter_errors(payload), key=lambda e: list(e.path))
     if sub_errors:
         err = sub_errors[0]
+        if err.validator == "anyOf" and isinstance(sub_schema.get("anyOf"), list):
+            best_errs = None
+            for branch in sub_schema["anyOf"]:
+                b_errs = sorted(Draft202012Validator(branch).iter_errors(payload), key=lambda e: list(e.path))
+                if best_errs is None or len(b_errs) < len(best_errs):
+                    best_errs = b_errs
+            if best_errs:
+                non_req = [e for e in best_errs if e.validator != "required"]
+                err = non_req[0] if non_req else best_errs[0]
         if err.validator == "required":
             return "medan_hilang", err.message
         return "tipe_salah", err.message
@@ -300,11 +312,20 @@ def _upsert_device_and_state(
                 (payload["fw_version"], payload["mode"], device_id),
             )
 
-    # D1: 3 keadaan perangkat dari state/online
+    # D1: 3 keadaan perangkat dari state/online (mendukung bool `online` maupun string `status`)
     if subtopik == "state/online":
-        is_online = bool(payload["online"])
+        if "online" in payload:
+            is_online = bool(payload["online"])
+        else:
+            is_online = str(payload.get("status", "")).lower() == "online"
         alasan = payload["alasan"]
         synthetic = 1 if payload["synthetic"] else 0
+        slot_val = payload.get("slot_aktif") or payload.get("active_slot")
+        if slot_val in ("A", "B"):
+            conn.execute(
+                "UPDATE perangkat SET slot_aktif = ? WHERE device_id = ?",
+                (slot_val, device_id),
+            )
 
         if is_online:
             new_status = "daring"
@@ -538,7 +559,7 @@ def process_mqtt_message(
         return IngestionResult(status="ditolak", alasan="json_tidak_sah", detail="Bukan objek JSON", device_id=device_id_topik, subtopik=subtopik)
 
     # V2, V3, V4, V5 berbasis berkas skema
-    validation_err = _validate_against_schema(payload, subtopik, device_id_topik, schema)
+    validation_err = _validate_against_schema(payload, subtopik, device_id_topik, schema, topic_tenant=tenant_topik)
     if validation_err is not None:
         alasan, detail = validation_err
         syn = 1 if payload.get("synthetic") is True else 0
@@ -565,10 +586,26 @@ def process_mqtt_message(
             slot_aktif = payload.get("slot_aktif") or payload.get("active_slot") or "A"
             if slot_aktif not in ("A", "B"):
                 slot_aktif = "A"
+            if "kelas" in payload:
+                kelas_raw = payload.get("kelas")
+            elif "class_id" in payload:
+                kelas_raw = payload.get("class_id")
+            elif payload.get("label_idx") is not None:
+                kelas_raw = int(payload["label_idx"]) + 1
+            else:
+                kelas_raw = None
             kelas_gas, nama_gas, norm_label = normalize_gas_classification(
                 payload.get("label"),
-                payload.get("kelas") if "kelas" in payload else payload.get("class_id"),
+                kelas_raw,
             )
+            nilai_val = payload.get("value") if "value" in payload else payload.get("nilai")
+            conf_val = payload.get("confidence")
+            if payload.get("latency_ms") is not None:
+                latensi_val = payload.get("latency_ms")
+            elif payload.get("latensi_inferensi_us") is not None:
+                latensi_val = round(float(payload["latensi_inferensi_us"]) / 1000.0, 3)
+            else:
+                latensi_val = None
             conn.execute(
                 """
                 INSERT INTO telemetri (
@@ -595,18 +632,23 @@ def process_mqtt_message(
                     kelas_gas,
                     nama_gas,
                     norm_label,
-                    payload.get("value"),
-                    payload.get("confidence"),
-                    payload.get("latency_ms"),
+                    nilai_val,
+                    conf_val,
+                    latensi_val,
                     1 if out_of_range else 0,
                     muatan_json,
                 ),
             )
         else:
-            kode_kejadian = payload.get("alarm_code") or payload.get("alasan") or payload.get("state") or payload.get("status")
-            tingkat = payload.get("severity")
-            pesan = payload.get("message") or payload.get("error_message")
-            aktif = 1 if payload.get("active") is True else 0
+            kode_kejadian = payload.get("alarm_code") or payload.get("jenis") or payload.get("alasan") or payload.get("state") or payload.get("status")
+            raw_tingkat = payload.get("severity") or payload.get("tingkat")
+            tingkat_map = {"peringatan": "warning", "kritis": "critical"}
+            tingkat = tingkat_map.get(str(raw_tingkat).lower(), raw_tingkat) if raw_tingkat is not None else None
+            pesan = payload.get("message") or payload.get("pesan") or payload.get("error_message")
+            if "active" in payload:
+                aktif = 1 if payload.get("active") is True else 0
+            else:
+                aktif = 1 if subtopik == "event/alarm" else 0
             conn.execute(
                 """
                 INSERT INTO kejadian (
