@@ -43,7 +43,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 class CreateCampaignRequest(BaseModel):
     firmware_id: int
     device_id: str
-    tenant: str = "kelas5"
+    tenant: str = os.getenv("MQTT_TENANT", "g02-g12")
     chunk_size_byte: int = 512
     timeout_unduh_s: int = 120
     rate_limit_ms: int = 30
@@ -274,6 +274,7 @@ def create_app(
                     username=os.getenv("MQTT_USERNAME"),
                     password=os.getenv("MQTT_PASSWORD"),
                     use_tls=os.getenv("MQTT_USE_TLS", "false").lower() == "true",
+                    tenant=os.getenv("MQTT_TENANT", "g02-g12"),
                 )
                 ingestor.start(wait_timeout=5.0, block_on_connect=False)
                 status_state["mqtt_started"] = True

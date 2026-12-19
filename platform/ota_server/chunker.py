@@ -76,7 +76,7 @@ class OTADispatcher:
         self,
         firmware_id: int,
         device_id: str,
-        tenant: str = "kelas5",
+        tenant: str = "g02-g12",
         chunk_size_byte: int = 512,
         timeout_unduh_s: int = 120,
         campaign_id: Optional[str] = None,

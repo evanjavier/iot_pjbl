@@ -9,8 +9,8 @@
 ```text
 iot5/{tenant}/{device_id}/{kategori}/{subtopik}
 ```
-- `{tenant}`: pengenal kelompok/ruang uji (baku: `kelas5`, huruf kecil/angka/`-`/`_`).
-- `{device_id}`: ID unik perangkat (mis. `esp32-node-01`, `esp32-node-02`, `esp32-node-03`).
+- `{tenant}`: pengenal pasangan kelompok/ruang uji (disepakati: `g02-g12`, huruf kecil/angka/`-`/`_`).
+- `{device_id}`: ID unik perangkat (pola `g{kelompok}-b{papan}`, contoh: `g02-b01`).
 - `{kategori}/{subtopik}`:
 
 | Arah | Kategori/Subtopik | QoS | Retain | Deskripsi |
@@ -27,12 +27,12 @@ iot5/{tenant}/{device_id}/{kategori}/{subtopik}
 
 ### Aturan Hak Akses (ACL) Broker
 - Klien perangkat (**5A**):
-  - **Boleh TERBIT** hanya ke: `telemetry/*`, `event/*`, `state/online`, `ota/status`, `ota/ack` pada `{device_id}` miliknya sendiri.
+  - **Boleh TERBIT** hanya ke: `telemetry/*`, `event/*`, `state/online`, `ota/status`, `ota/ack` pada `iot5/{tenant}/{device_id}/...` miliknya sendiri.
   - **DILARANG TERBIT** ke `ota/offer` dan `ota/chunk`.
-  - **Boleh LANGGAN** hanya ke: `iot5/{tenant}/{device_id}/ota/offer` dan `iot5/{tenant}/{device_id}/ota/chunk`.
+  - **Boleh LANGGAN** hanya ke: `iot5/{tenant}/{device_id}/ota/offer` dan `iot5/{tenant}/{device_id}/ota/chunk` (atau dibatasi di `iot5/g02-g12/g02-b01/#`).
 - Klien platform (**5C**):
-  - **Boleh LANGGAN** semua subtopik telemetri, kejadian, status, dan OTA (`iot5/+/+/...`).
-  - **Boleh TERBIT** ke `iot5/+/+/ota/offer` dan `iot5/+/+/ota/chunk`.
+  - **Boleh LANGGAN** dipersempit ke `iot5/g02-g12/+/#` (7 subtopik telemetri, kejadian, status, dan OTA).
+  - **Boleh TERBIT** ke `iot5/g02-g12/+/ota/offer` dan `iot5/g02-g12/+/ota/chunk`.
 
 ---
 

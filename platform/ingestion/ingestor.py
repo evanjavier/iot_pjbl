@@ -17,15 +17,24 @@ from platform.ingestion.validator import IngestionResult, process_mqtt_message
 
 logger = logging.getLogger("ingestion")
 
-SUBSCRIPTION_TOPICS = [
-    ("iot5/+/+/telemetry/inference", 1),
-    ("iot5/+/+/telemetry/raw", 0),
-    ("iot5/+/+/telemetry/health", 1),
-    ("iot5/+/+/event/alarm", 1),
-    ("iot5/+/+/state/online", 1),
-    ("iot5/+/+/ota/status", 1),
-    ("iot5/+/+/ota/ack", 1),
-]
+DEFAULT_TENANT = "g02-g12"
+
+
+def build_subscription_topics(tenant: Optional[str] = None) -> list[tuple[str, int]]:
+    """Membangun daftar topik langganan MQTT sesuai tenant yang disepakati (baku: g02-g12)."""
+    t = (tenant or os.getenv("MQTT_TENANT") or DEFAULT_TENANT).strip() or DEFAULT_TENANT
+    return [
+        (f"iot5/{t}/+/telemetry/inference", 1),
+        (f"iot5/{t}/+/telemetry/raw", 0),
+        (f"iot5/{t}/+/telemetry/health", 1),
+        (f"iot5/{t}/+/event/alarm", 1),
+        (f"iot5/{t}/+/state/online", 1),
+        (f"iot5/{t}/+/ota/status", 1),
+        (f"iot5/{t}/+/ota/ack", 1),
+    ]
+
+
+SUBSCRIPTION_TOPICS = build_subscription_topics()
 
 
 class MQTTIngestor:
@@ -42,6 +51,7 @@ class MQTTIngestor:
         use_tls: bool = False,
         logger_only: bool = False,
         ota_ack_hook: Optional[Callable[[Dict], None]] = None,
+        tenant: Optional[str] = None,
     ):
         self.host = host
         self.port = port
@@ -52,6 +62,8 @@ class MQTTIngestor:
         self.use_tls = use_tls
         self.logger_only = logger_only
         self.ota_ack_hook = ota_ack_hook
+        self.tenant = (tenant or os.getenv("MQTT_TENANT") or DEFAULT_TENANT).strip() or DEFAULT_TENANT
+        self.subscription_topics = build_subscription_topics(self.tenant)
         self._lock = threading.Lock()
         self._connected_event = threading.Event()
         self._client = create_mqtt_client(
@@ -66,9 +78,9 @@ class MQTTIngestor:
 
     def _on_connect(self, client, userdata, flags, reason_code, properties=None):
         if reason_code == 0:
-            client.subscribe(SUBSCRIPTION_TOPICS)
+            client.subscribe(self.subscription_topics)
             self._connected_event.set()
-            logger.info("Terhubung ke broker MQTT %s:%s dan berlangganan 7 subtopik 5C.", self.host, self.port)
+            logger.info("Terhubung ke broker MQTT %s:%s (tenant=%s) dan berlangganan 7 subtopik 5C.", self.host, self.port, self.tenant)
         else:
             logger.error("Gagal terhubung ke broker MQTT: reason_code=%s", reason_code)
 
@@ -113,6 +125,7 @@ def main() -> None:
     parser.add_argument("--host", default=os.getenv("MQTT_HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.getenv("MQTT_PORT", "1883")))
     parser.add_argument("--db", default=os.getenv("DB_PATH"))
+    parser.add_argument("--tenant", default=os.getenv("MQTT_TENANT", DEFAULT_TENANT))
     parser.add_argument("--logger-only", action="store_true", help="Mode pelanggan pencatat M1/M2 tanpa menulis DB")
     args = parser.parse_args()
 
@@ -125,6 +138,7 @@ def main() -> None:
         password=os.getenv("MQTT_PASSWORD"),
         use_tls=os.getenv("MQTT_USE_TLS", "false").lower() == "true",
         logger_only=args.logger_only,
+        tenant=args.tenant,
     )
     ing.start()
     try:

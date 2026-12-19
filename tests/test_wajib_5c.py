@@ -25,7 +25,7 @@ from laporan_otomatis.tools.kompilasi_aman import compile_report_safely
 from platform.basisdata.db import ROOT_DIR, init_db, session
 from platform.broker.broker_lokal import LocalMQTTBroker
 from platform.dasbor.app import create_app
-from platform.ingestion.ingestor import MQTTIngestor
+from platform.ingestion.ingestor import MQTTIngestor, build_subscription_topics
 from platform.ingestion.validator import WIB, process_mqtt_message, wib_now_iso
 from platform.ota_server.chunker import OTADispatcher, slice_firmware_chunks
 from platform.ota_server.manifes import build_manifest
@@ -230,8 +230,16 @@ def test_ingestion_rules_v1_to_v8(tmp_path):
         alm_row = conn.execute("SELECT kode_kejadian, tingkat, aktif FROM kejadian WHERE msg_id = 'g02-b01-b0007-000000127'").fetchone()
         assert alm_row["kode_kejadian"] == "GAS_AMMONIA_HIGH" and alm_row["tingkat"] == "warning" and alm_row["aktif"] == 1
 
-        man = build_manifest("cmp-5a", "g02-b01", "kelas5", {"fw_version": "1.1.0", "fw_version_code": 10100, "fw_sha256": "abc", "fw_size_byte": 1024})
+        man = build_manifest("cmp-5a", "g02-b01", "g02-g12", {"fw_version": "1.1.0", "fw_version_code": 10100, "fw_sha256": "abc", "fw_size_byte": 1024})
         assert man["chunk_encoding"] == "base64" and man["timeout_self_test_s"] == 60 and man["allow_downgrade"] is False
+
+        # Verifikasi tenant final g02-g12 + synthetic:true + topik langganan dasbor dipersempit ke iot5/g02-g12/+/#
+        subs = build_subscription_topics()
+        assert all(t.startswith("iot5/g02-g12/+/") for t, _ in subs)
+        assert ("iot5/g02-g12/+/telemetry/raw", 0) in subs
+        p_syn_g02 = dict(p_5a_inf, tenant="g02-g12", msg_id="g02-b01-b0001-000000001", synthetic=True)
+        r_syn_g02 = process_mqtt_message(conn, "iot5/g02-g12/g02-b01/telemetry/inference", json.dumps(p_syn_g02).encode())
+        assert r_syn_g02.status == "diterima"
 
         # ts_sync=false -> gunakan ts_terima platform (dikonversi ke WIB +07:00)
         r_unsync = process_mqtt_message(
@@ -287,7 +295,7 @@ def test_database_constraints_and_filters(tmp_path):
 def test_mqtt_dedup_acl_lwt_and_ota_e2e(tmp_path):
     port, stop_flag, t_broker = _start_test_broker()
     db = init_db(tmp_path / "e2e.db")
-    ing = MQTTIngestor(host="127.0.0.1", port=port, db_path=db)
+    ing = MQTTIngestor(host="127.0.0.1", port=port, db_path=db, tenant="kelas5")
     assert ing.start(wait_timeout=5.0)
 
     try:
