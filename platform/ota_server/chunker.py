@@ -176,8 +176,8 @@ class OTADispatcher:
                 ch["ts"] = utc_now_iso()
                 c_info = client.publish(chunk_topic, json.dumps(ch), qos=1)
                 pending_infos.append(c_info)
-                # Flush secara batch tiap 4 chunk agar tidak memicu rate-limit burst EMQX Cloud
-                if len(pending_infos) >= 4 or idx == len(chunks) - 1:
+                # Flush tiap 2 chunk agar tidak memicu burst/overflow pada ESP32 & EMQX Cloud
+                if len(pending_infos) >= 2 or idx == len(chunks) - 1:
                     for p in pending_infos:
                         p.wait_for_publish(timeout=10.0)
                     pending_infos.clear()
