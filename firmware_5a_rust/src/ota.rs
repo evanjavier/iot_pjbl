@@ -121,7 +121,7 @@ impl OtaAgent {
                 && st == esp::esp_ota_img_states_t_ESP_OTA_IMG_PENDING_VERIFY
         };
 
-        if is_pending_verify {
+        if is_pending_verify || (saved_cid.is_some() && saved_tgt_vc == FW_VERSION_CODE) {
             let cid = saved_cid.unwrap_or_else(|| "ota-self-test".to_string());
             self.pending_self_test_cid = Some(cid.clone());
             self.self_test_started_at = Some(Instant::now());
@@ -141,7 +141,11 @@ impl OtaAgent {
             log::info!("Menjalankan SELF_TEST OTA untuk campaign_id={cid}...");
 
             // Self-test lolos karena Wi-Fi + MQTT TLS + SNTP telah tersambung sehat
-            let rc = unsafe { esp::esp_ota_mark_app_valid_cancel_rollback() };
+            let rc = if is_pending_verify {
+                unsafe { esp::esp_ota_mark_app_valid_cancel_rollback() }
+            } else {
+                esp::ESP_OK
+            };
             if rc == esp::ESP_OK {
                 self.publish_status(
                     client,
