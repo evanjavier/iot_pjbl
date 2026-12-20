@@ -171,10 +171,16 @@ class OTADispatcher:
             if offer_delay_s > 0:
                 time.sleep(offer_delay_s)
 
-            for ch in chunks:
+            pending_infos = []
+            for idx, ch in enumerate(chunks):
                 ch["ts"] = utc_now_iso()
                 c_info = client.publish(chunk_topic, json.dumps(ch), qos=1)
-                c_info.wait_for_publish(timeout=5.0)
+                pending_infos.append(c_info)
+                # Flush secara batch tiap 16 chunk (pipelined QoS 1) agar tidak terhambat round-trip per chunk
+                if len(pending_infos) >= 16 or idx == len(chunks) - 1:
+                    for p in pending_infos:
+                        p.wait_for_publish(timeout=10.0)
+                    pending_infos.clear()
                 if rate_limit_ms > 0:
                     time.sleep(rate_limit_ms / 1000.0)
         finally:
