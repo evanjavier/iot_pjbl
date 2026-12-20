@@ -45,8 +45,8 @@ class CreateCampaignRequest(BaseModel):
     device_id: str
     tenant: str = os.getenv("MQTT_TENANT", "g02-g12")
     chunk_size_byte: int = 2048
-    timeout_unduh_s: int = 300
-    rate_limit_ms: int = 160
+    timeout_unduh_s: int = 600
+    rate_limit_ms: int = 50
     kirim_mqtt: bool = True
 
 

@@ -5,7 +5,9 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import logging
 import math
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -17,6 +19,8 @@ from platform.basisdata.db import session
 from platform.broker.mqtt_client import create_mqtt_client
 from platform.ingestion.validator import utc_now_iso
 from platform.ota_server.manifes import build_manifest
+
+logger = logging.getLogger("ota.chunker")
 
 
 def slice_firmware_chunks(
@@ -140,9 +144,11 @@ class OTADispatcher:
         manifest: Dict[str, Any],
         firmware_path: Path,
         rate_limit_ms: int = 30,
-        offer_delay_s: float = 0.2,
+        offer_delay_s: float = 0.5,
+        ack_timeout_s: float = 5.0,
+        max_retries: int = 5,
     ) -> int:
-        """Menerbitkan `ota/offer` (QoS 1) lalu semua `ota/chunk` (QoS 1) dengan pengendalian laju."""
+        """Menerbitkan `ota/offer` lalu setiap `ota/chunk` (QoS 1) dengan menunggu `ota/ack` & kirim ulang otomatis."""
         binary_bytes = Path(firmware_path).read_bytes()
         chunks = slice_firmware_chunks(
             campaign_id=manifest["campaign_id"],
@@ -151,10 +157,16 @@ class OTADispatcher:
             chunk_size_byte=manifest["chunk_size_byte"],
         )
 
+        campaign_id = manifest["campaign_id"]
         tenant = manifest["tenant"]
         device_id = manifest["device_id"]
         offer_topic = f"iot5/{tenant}/{device_id}/ota/offer"
         chunk_topic = f"iot5/{tenant}/{device_id}/ota/chunk"
+        ack_topic = f"iot5/{tenant}/{device_id}/ota/ack"
+
+        ack_lock = threading.Lock()
+        ack_cond = threading.Condition(ack_lock)
+        ack_results: Dict[int, str] = {}
 
         client = create_mqtt_client(
             client_id=f"iot5_5c_ota_{uuid.uuid4().hex[:8]}",
@@ -163,26 +175,66 @@ class OTADispatcher:
             use_tls=self.use_tls,
         )
 
+        def _on_message(_c, _u, msg):
+            if msg.topic != ack_topic:
+                return
+            try:
+                data = json.loads(msg.payload.decode("utf-8"))
+                if data.get("campaign_id") != campaign_id:
+                    return
+                idx_val = int(data["chunk_index"])
+                status_val = str(data.get("status", ""))
+                with ack_cond:
+                    ack_results[idx_val] = status_val
+                    ack_cond.notify_all()
+            except Exception:
+                pass
+
+        client.on_message = _on_message
         client.connect(self.mqtt_host, self.mqtt_port, keepalive=30)
         client.loop_start()
         try:
+            client.subscribe(ack_topic, qos=1)
             info = client.publish(offer_topic, json.dumps(manifest), qos=1)
             info.wait_for_publish(timeout=5.0)
             if offer_delay_s > 0:
                 time.sleep(offer_delay_s)
 
-            pending_infos = []
             for idx, ch in enumerate(chunks):
-                ch["ts"] = utc_now_iso()
-                c_info = client.publish(chunk_topic, json.dumps(ch), qos=1)
-                pending_infos.append(c_info)
-                # Flush tiap 2 chunk agar tidak memicu burst/overflow pada ESP32 & EMQX Cloud
-                if len(pending_infos) >= 2 or idx == len(chunks) - 1:
-                    for p in pending_infos:
-                        p.wait_for_publish(timeout=10.0)
-                    pending_infos.clear()
-                if rate_limit_ms > 0:
-                    time.sleep(rate_limit_ms / 1000.0)
+                acked = False
+                for attempt in range(1, max_retries + 1):
+                    with ack_cond:
+                        ack_results.pop(idx, None)
+                    ch["ts"] = utc_now_iso()
+                    c_info = client.publish(chunk_topic, json.dumps(ch), qos=1)
+                    c_info.wait_for_publish(timeout=5.0)
+
+                    deadline = time.monotonic() + ack_timeout_s
+                    with ack_cond:
+                        while idx not in ack_results:
+                            rem = deadline - time.monotonic()
+                            if rem <= 0:
+                                break
+                            ack_cond.wait(timeout=rem)
+                        status = ack_results.get(idx)
+
+                    if status == "ok":
+                        acked = True
+                        break
+                    logger.warning(
+                        "OTA %s chunk %d/%d percobaan %d status=%s; kirim ulang...",
+                        campaign_id,
+                        idx,
+                        len(chunks),
+                        attempt,
+                        status or "timeout",
+                    )
+                    if rate_limit_ms > 0:
+                        time.sleep(min(0.2, rate_limit_ms / 1000.0))
+
+                if not acked:
+                    logger.error("OTA %s berhenti di chunk %d karena tidak menerima ota/ack ok", campaign_id, idx)
+                    return idx
         finally:
             client.loop_stop()
             client.disconnect()
