@@ -1,0 +1,1414 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.2cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\IfFileExists{indonesian.ldf}{%
+  \usepackage[indonesian]{babel}%
+}{%
+  \renewcommand{\contentsname}{Daftar Isi}%
+  \renewcommand{\listfigurename}{Daftar Gambar}%
+  \renewcommand{\listtablename}{Daftar Tabel}%
+  \renewcommand{\figurename}{Gambar}%
+  \renewcommand{\tablename}{Tabel}%
+  \renewcommand{\refname}{Daftar Pustaka}%
+}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{ragged2e}
+\usepackage{caption}
+\captionsetup{font=small, labelfont=bf, justification=centering}
+\emergencystretch=4em
+% Kolom tabel rata kiri dengan lebar tetap
+\newcolumntype{C}[1]{>{\Centering\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+% Izinkan nama teknis yang panjang dipotong setelah garis bawah
+\let\garisbawah\_
+\renewcommand{\_}{\garisbawah\allowbreak}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit, backgrounds}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black,
+    citecolor=blue!60!black
+}
+
+% Konfigurasi listing kode
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    backgroundcolor=\color{gray!8},
+    captionpos=b,
+    showstringspaces=false,
+    columns=fullflexible,
+    keepspaces=true,
+    upquote=true
+}
+
+% Seluruh nilai statistik disuntikkan otomatis dari hasil/nilai.tex (hasil/stat.json)
+\input{hasil/nilai.tex}
+% Baris tabel per perangkat dan per jam, juga dibangkitkan dari hasil/stat.json
+\input{hasil/tabel.tex}
+\hyphenation{Server-less SciPy gagal rollback duplicate Supabase Railway}
+
+\begin{document}
+
+% =====================================================================
+% COVER PAGE
+% =====================================================================
+\begin{titlepage}
+\centering
+\vspace*{3.5cm}
+{\large LAPORAN AKHIR PENUGASAN (M8)\par}
+\vspace{0.2cm}
+{\large Mata Kuliah Teknologi IoT\par}
+
+\vspace{1.6cm}
+{\LARGE\bfseries Platform IoT Terintegrasi untuk Pemantauan, Manajemen OTA, dan Pelaporan Otomatis Sensor Gas\par}
+
+\vspace{2.4cm}
+{\large Kelas 5C -- Kelompok 12\par}
+\vspace{0.5cm}
+{\large Evan Javier Firdausi Malik (2042241010)\par}
+\vspace{0.15cm}
+{\large Mahendra Dwi Fahreza (2042241023)\par}
+
+\vspace{1.4cm}
+{\normalsize Dosen Pengampu: Ahmad Radhy, S.Si., M.Si.\par}
+
+\vfill
+{\normalsize Program Studi D4 Teknik Rekayasa Instrumentasi\par}
+{\normalsize Departemen Teknik Instrumentasi, Fakultas Vokasi\par}
+{\normalsize Institut Teknologi Sepuluh Nopember\par}
+\vspace{0.2cm}
+{\normalsize 2026\par}
+\vspace*{1cm}
+\end{titlepage}
+
+\begingroup\small
+\setcounter{tocdepth}{2}
+\tableofcontents
+\endgroup
+\newpage
+
+% =====================================================================
+% 1. RINGKASAN EKSEKUTIF
+% =====================================================================
+\section{Ringkasan Eksekutif}
+
+Laporan ini menyajikan rancangan, implementasi, dan evaluasi statistik Platform IoT Kelas 5C (Kelompok 12) yang terintegrasi dengan tugas pasangan Kelas 5A (P2, klasifikasi 6 kelas gas: \textit{Ethanol}, \textit{Ethylene}, \textit{Ammonia}, \textit{Acetaldehyde}, \textit{Acetone}, dan \textit{Toluene}). Seluruh agregasi statistik dihitung secara otomatis dan deterministik dari file \texttt{hasil/stat.json} untuk periode pengamatan \textbf{\PeriodeAwalWib{}} sampai \textbf{\PeriodeAkhirWib{}} (setara \PeriodeAwalUtc{} sampai \PeriodeAkhirUtc{}). Seluruh query disaring dengan syarat \texttt{synthetic = 0} agar data \textit{synthetic} tidak memengaruhi hasil evaluasi.
+
+\subsection{Metrik Kinerja Utama}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lr}
+\toprule
+Metrik Evaluasi & Nilai \\
+\midrule
+Total Pesan Masuk (diterima + ditolak + duplikat) & \TotalMasuk \\
+Total Pesan Diterima (\texttt{accepted}) & \TotalDiterima \\
+Total Pesan Ditolak (\texttt{rejected}) & \TotalDitolak \\
+Total Pesan Duplikat (\texttt{duplicate}) & \TotalDuplikat \\
+Laju Penolakan (\%) & \LajuPenolakan \\
+Laju Duplikat (\%) & \LajuDuplikat \\
+\midrule
+Rata-rata Proporsi Online (\%) & \RataProporsiDaring \\
+Jumlah Sampel Inferensi & \JumlahSampelInferensi \\
+Latensi Median (ms) & \LatensiMedian \\
+Latensi P95 (ms) & \LatensiP \\
+Latensi Maksimum (ms) & \LatensiMax \\
+\midrule
+Perangkat Sasaran OTA & \OtaSasaran \\
+\textit{Campaign} Berhasil (\texttt{CONFIRMED}) & \OtaBerhasil \\
+\textit{Campaign} \textit{Rollback} (\texttt{ROLLED\_BACK}) & \OtaRollback \\
+\bottomrule
+\end{tabular}
+\caption{Ringkasan kinerja Platform IoT Kelas 5C (sumber: \texttt{hasil/stat.json}).}
+\end{table}
+
+Platform ini mengintegrasikan broker MQTT (Mosquitto lokal port 1883 dan EMQX Cloud Serverless TLS port 8883 dengan ACL ketat), layanan \textit{ingestion} dengan validasi 8 tahap (V1-V8), penyimpanan ganda SQLite mode WAL dan Supabase PostgreSQL (10 tabel utama), \textit{dashboard} web pemantauan 7 panel (D1-D7) beserta tab laporan otomatis (M7) yang di-\textit{deploy} pada Railway (\url{https://iotproject-production-512c39c2.up.railway.app}), server OTA berbasis \textit{chunk} biner terverifikasi SHA-256, serta \textit{pipeline} pelaporan PDF otomatis yang deterministik berbasis \texttt{gnuplot} dan \texttt{pdflatex}.
+
+% =====================================================================
+% 2. ARSITEKTUR PLATFORM
+% =====================================================================
+\section{Arsitektur Platform dan Kontrak Komunikasi}
+
+\subsection{Gambaran Umum Arsitektur}
+
+Platform IoT Kelas 5C dirancang sebagai sistem \textit{end-to-end} dengan arsitektur berlapis:
+
+\begin{enumerate}
+    \item \textbf{Lapisan Koneksi (Broker MQTT):} Menggunakan Mosquitto lokal (port 1883) untuk pengujian terisolasi atau EMQX Cloud Serverless (\texttt{c4af829a.ala.asia-southeast1.emqxsl.com}, port 8883 TLS) dengan \textit{Access Control List} (ACL) ketat per akun klien (\texttt{platform\_5c} dan \texttt{g02-b01}).
+
+    \item \textbf{Lapisan \textit{Ingestion}:} Layanan Python \texttt{platform/ingestion/ingestor.py} dan \texttt{validator.py} yang:
+    \begin{itemize}
+        \item Berlangganan 7 subtopik dari 5A menggunakan wildcard \texttt{iot5/+/+/\{kategori\}/\allowbreak\{subtopik\}}.
+        \item Memvalidasi setiap pesan terhadap JSON Schema \texttt{platform/skema/muatan\_v1.0.json}.
+        \item Menerapkan 8 tahap validasi (V1-V8): JSON valid, \texttt{schema\_version}, \textit{field} wajib, tipe data, kesesuaian \texttt{device\_id} dan \texttt{tenant}, ukuran maksimum 4096 byte (\texttt{DEFAULT\_MAX\_PAYLOAD\_BYTES}), deduplikasi QoS 1, serta pemeriksaan rentang fisika.
+        \item Menyimpan pesan gagal V1-V6 ke tabel \texttt{surat\_mati} lengkap dengan alasan penolakan, detail, dan ukuran byte.
+        \item Mencatat 3 \textit{counter} penerimaan (\texttt{diterima}, \texttt{ditolak}, \texttt{duplikat}) ke tabel \texttt{penghitung\_penerimaan}.
+    \end{itemize}
+
+    \item \textbf{Lapisan Penyimpanan (Dual Backend):} SQLite3 mode Write-Ahead Logging (WAL) untuk pengembangan lokal dan pengujian otomatis (\texttt{platform/basisdata/\allowbreak skema.sql}), serta Supabase PostgreSQL melalui \texttt{psycopg3} SSL untuk penyimpanan produksi (\texttt{platform/basisdata/\allowbreak skema\_postgres.sql}), yang dibahas pada Bagian~\ref{sec:database}. Kedua skema terdiri dari 10 tabel identik:
+    \begin{itemize}
+        \item \texttt{perangkat}: Registrasi perangkat dengan status koneksi 3 \textit{state} (\texttt{daring}, \texttt{luring\_shutdown}, \texttt{luring\_will}).
+        \item \texttt{telemetri}: Telemetri inferensi, mentah, dan kesehatan dengan batasan \texttt{UNIQUE(device\_id, msg\_id)} untuk deduplikasi QoS 1.
+        \item \texttt{kejadian}: Alarm, perubahan status, dan log kejadian perangkat.
+        \item \texttt{episode\_luring}: Pencatatan durasi dan penyebab ketidaktersediaan perangkat.
+        \item \texttt{surat\_mati}: Antrean \textit{dead-letter} untuk \textit{payload} yang gagal validasi V1-V6.
+        \item \texttt{penghitung\_penerimaan}: Agregasi \textit{counter} \textit{diterima}, \textit{ditolak}, dan \textit{duplikat} per jam dan perangkat.
+        \item \texttt{firmware\_registri}: \textit{Registry} file biner firmware beserta hash SHA-256, ukuran byte, dan catatan perubahan.
+        \item \texttt{ota\_kampanye}: Metadata \textit{campaign} OTA (ID \textit{campaign}, firmware target, ukuran \textit{chunk}, dan batas waktu unduh).
+        \item \texttt{ota\_perangkat\_status}: Pelacakan progres terkini OTA per perangkat beserta deteksi \textit{stall}.
+        \item \texttt{ota\_riwayat\_state}: Riwayat setiap transisi pada \textit{state machine} OTA (10 \textit{state}).
+    \end{itemize}
+
+    \item \textbf{Lapisan Aplikasi:}
+    \begin{itemize}
+        \item \textbf{\textit{Dashboard} Web (D1-D7 \& M7):} FastAPI + Uvicorn (port 8000 lokal / port 8080 container Railway) dengan antarmuka HTML5/CSS3/JavaScript murni, pembaruan otomatis setiap 3000~ms (\texttt{setInterval(refreshAll, 3000)}), serta perlindungan XSS menggunakan fungsi sanitasi \texttt{esc()} dan \texttt{textContent}.
+        \item \textbf{Server OTA:} \textit{Chunker} firmware default 512~byte terenkode Base64 dengan SHA-256 per \textit{chunk}, jeda antar-\textit{chunk} default 30~ms, serta pemantau 10 \textit{state} OTA.
+        \item \textbf{Laporan PDF Otomatis (M7):} \textit{Pipeline} deterministik query SQL, agregasi Python/SciPy, render grafik vektor \texttt{gnuplot} (\texttt{pdfcairo}), injeksi makro aman \texttt{nilai.tex}, hingga kompilasi \texttt{pdflatex -no-shell-escape}.
+    \end{itemize}
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  component/.style={rectangle, rounded corners, minimum width=3.9cm, minimum height=1.2cm, align=center, draw=black, fill=blue!12, font=\small},
+  sensor/.style={ellipse, minimum width=2.6cm, minimum height=1.0cm, align=center, draw=black, fill=green!15, font=\small},
+  database/.style={cylinder, shape border rotate=90, aspect=0.22, minimum width=3.9cm, minimum height=1.7cm, align=center, draw=black, fill=orange!18, font=\small},
+  arrow/.style={thick,-{Stealth[length=2.6mm]}},
+  lbl/.style={font=\scriptsize}]
+\node (esp32) [sensor] at (0,0) {ESP32\\Kelas 5A};
+\node (broker) [component] at (0,-2.1) {Broker MQTT\\EMQX TLS :8883 /\\Mosquitto :1883};
+\node (ingestion) [component] at (0,-4.3) {\textit{Ingestion}\\Validator V1-V8};
+\node (db) [database] at (0,-6.7) {Supabase PostgreSQL /\\SQLite WAL (10 tabel)};
+\node (deadletter) [component, fill=red!14, minimum width=3.2cm] at (5.4,-4.3) {\textit{Dead-Letter}\\\texttt{surat\_mati}};
+\node (dashboard) [component] at (-5.0,-9.4) {\textit{Dashboard} Web\\D1-D7 \& M7, FastAPI};
+\node (ota) [component] at (0,-9.4) {Server OTA\\10 \textit{state}, \textit{chunk} 512~B};
+\node (laporan) [component] at (5.0,-9.4) {Laporan PDF\\SQL, SciPy, gnuplot, \LaTeX};
+\draw [arrow] (esp32) -- node[right, lbl] {QoS 0/1 (TLS)} (broker);
+\draw [arrow] (broker) -- node[right, lbl] {7 subtopik} (ingestion);
+\draw [arrow] (ingestion) -- node[right, lbl] {\texttt{accepted}} (db);
+\draw [arrow, dashed] (ingestion) -- node[above, lbl] {\texttt{rejected}} (deadletter);
+\draw [arrow] (deadletter.south) |- (db.east);
+\draw [thick] (db.south) -- (0,-8.2);
+\draw [arrow] (0,-8.2) -| (dashboard.north);
+\draw [arrow] (0,-8.2) -- (ota.north);
+\draw [arrow] (0,-8.2) -| (laporan.north);
+\draw [arrow, dashed] (ota.south) -- (0,-10.6) -- (-7.6,-10.6) |- node[above, lbl, pos=0.78] {\texttt{ota/offer}, \texttt{ota/chunk}} (broker.west);
+\end{tikzpicture}
+\caption{Arsitektur berlapis Platform IoT Kelas 5C dari \textit{edge device} (5A) ke lapisan aplikasi.}
+\label{fig:arsitektur}
+\end{figure}
+
+\subsection{Implementasi ACL pada EMQX Cloud}
+
+Gambar~\ref{fig:emqx-acl} menunjukkan konfigurasi hak akses (ACL) aktual pada \textit{deployment} EMQX Cloud Serverless (\texttt{deployment-c4af829a}) untuk akun platform \texttt{platform\_5c} (4 izin) dan perangkat uji \texttt{g02-b01} pada \textit{tenant} \texttt{g02-g12} (9 izin). Perangkat \texttt{g02-b01} diblokir (\textit{Deny}) dari publikasi ke topik \texttt{ota/offer} dan \texttt{ota/chunk}, diizinkan (\textit{Allow}) menerbitkan hanya pada \texttt{telemetry/\#}, \texttt{event/\#}, \texttt{state/online}, \texttt{ota/status}, dan \texttt{ota/ack}, berlangganan pada \texttt{iot5/g02-g12/g02-b01/\#}, serta seluruh topik di luar cakupan ditutup oleh aturan bawaan \texttt{\#} (\textit{Publish \& Subscribe: Deny}).
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.8\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{dok/tangkapan_dasbor/emqx_acl_g02_b01_1.jpg}
+    \caption{Aturan \textit{Publish Deny/Allow} untuk \texttt{g02-b01} (bagian atas).}
+\end{subfigure}
+
+\medskip
+\begin{subfigure}[b]{0.8\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{dok/tangkapan_dasbor/emqx_acl_g02_b01_2.jpg}
+    \caption{Aturan \textit{Subscribe} dan penolakan bawaan \texttt{\#} (bagian bawah).}
+\end{subfigure}
+\caption{Konfigurasi \textit{Access Control List} (ACL) pada EMQX Cloud (\texttt{deployment-c4af829a}) untuk akun \texttt{platform\_5c} dan perangkat \texttt{g02-b01}.}
+\label{fig:emqx-acl}
+\end{figure}
+
+\subsection{Kontrak Komunikasi MQTT v1.0}
+
+Seluruh komunikasi mengikuti pola topik hierarkis v1.0 berikut:
+\begin{center}
+\texttt{iot5/\{tenant\}/\{device\_id\}/\{kategori\}/\{subtopik\}}
+\end{center}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}llccL{6.2cm}@{}}
+\toprule
+Arah & Kategori/Subtopik & QoS & Retained & Deskripsi \\
+\midrule
+5A ke 5C & \texttt{telemetry/inference} & 1 & false & Hasil inferensi 6 kelas gas P2 dan \texttt{slot\_aktif} \\
+5A ke 5C & \texttt{telemetry/raw} & 0/1 & false & Pembacaan sensor mentah \\
+5A ke 5C & \texttt{telemetry/health} & 1 & false & Heap, RSSI, uptime, suhu MCU, \texttt{fw\_version} \\
+5A ke 5C & \texttt{event/alarm} & 1 & false & Alarm (\texttt{info}, \texttt{warning}, \texttt{critical}) \\
+5A ke 5C & \texttt{state/online} & 1 & true & Status 3 \textit{state} (\texttt{startup/heartbeat}, \texttt{shutdown}, LWT \texttt{will}) \\
+5A ke 5C & \texttt{ota/status} & 1 & false & Transisi 10 \textit{state} OTA \\
+5A ke 5C & \texttt{ota/ack} & 1 & false & Konfirmasi per \textit{chunk} (\texttt{ok/nack/hash\_mismatch}) \\
+5C ke 5A & \texttt{ota/offer} & 1 & false & Manifest JSON firmware baru (ACL blokir 5A) \\
+5C ke 5A & \texttt{ota/chunk} & 1 & false & \textit{Chunk} biner Base64 + SHA-256 (ACL blokir 5A) \\
+\bottomrule
+\end{tabular}
+\caption{Daftar topik MQTT Kontrak v1.0 (sumber: \texttt{kontrak/\allowbreak kontrak\_mqtt\_v1.0.md}).}
+\label{tab:topik-mqtt}
+\end{table}
+
+\textbf{\textit{Field} Wajib Setiap \textit{Payload}:} \texttt{schema\_version} (\texttt{"1.0"}), \texttt{device\_id}, \texttt{msg\_id}, \texttt{ts} (ISO 8601 UTC eksplisit), \texttt{ts\_sync} (boolean; jika \texttt{false}, server memakai waktu terima), \texttt{mode} (\texttt{"replay"} atau \texttt{"live"}), \texttt{synthetic} (boolean), serta \texttt{fw\_version}.
+
+\subsection{Validasi 8 Tahap (V1-V8) dan Bukti \textit{Dead-Letter}}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lL{13.6cm}@{}}
+\toprule
+Validasi & Aturan dan Kode Alasan \\
+\midrule
+V1 & \textbf{\texttt{json\_tidak\_sah}:} \textit{Payload} harus UTF-8 JSON valid berupa objek. \\
+V2 & \textbf{\texttt{versi\_tidak\_dikenal}:} Nilai \texttt{schema\_version} harus \texttt{"1.0"}. \\
+V3 & \textbf{\texttt{medan\_hilang}:} Seluruh \textit{field} wajib dan \textit{field} khusus subtopik harus tersedia. \\
+V4 & \textbf{\texttt{tipe\_salah}:} Tipe data dan format \texttt{ts} ISO-8601 sesuai \texttt{muatan\_v1.0.json}. \\
+V5 & \textbf{\texttt{id\_tidak\_cocok}:} Nilai \texttt{device\_id} dan \texttt{tenant} \textit{payload} harus sama persis dengan topik. \\
+V6 & \textbf{\texttt{terlalu\_besar}:} Ukuran \textit{payload} $\leq 4096$~byte (\texttt{DEFAULT\_MAX\_PAYLOAD\_BYTES}). \\
+V7 & \textbf{Deduplikasi QoS 1:} Batasan \texttt{UNIQUE(device\_id, msg\_id)} pada database. \\
+V8 & \textbf{\texttt{di\_luar\_rentang}:} Pemeriksaan rentang fisika; data tetap disimpan dengan penanda \texttt{di\_luar\_rentang = 1}. \\
+\bottomrule
+\end{tabular}
+\caption{Tahapan validasi \textit{ingestion} V1-V8 (sumber: \texttt{platform/ingestion/validator.py}).}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.65cm]
+\tikzstyle{process} = [rectangle, minimum width=2.9cm, minimum height=0.62cm, text centered, draw=black, fill=blue!12, font=\scriptsize]
+\tikzstyle{decision} = [diamond, aspect=3.1, minimum width=3.1cm, text centered, draw=black, fill=yellow!18, font=\scriptsize, inner sep=1pt]
+\tikzstyle{terminal} = [rectangle, rounded corners=8pt, minimum width=2.5cm, minimum height=0.6cm, text centered, draw=black, font=\scriptsize]
+\tikzstyle{success} = [terminal, fill=green!20]
+\tikzstyle{error} = [terminal, fill=red!18, align=center]
+\tikzstyle{arrow} = [-{Stealth[length=2mm]}, thick]
+
+\node (start) [terminal, fill=blue!18] {Pesan MQTT Masuk};
+\node (v1) [decision, below=0.55cm of start] {V1: JSON valid?};
+\node (err1) [error, right=1.8cm of v1] {\texttt{surat\_mati}: \texttt{json\_tidak\_sah}};
+\node (v2) [decision, below=0.55cm of v1] {V2: \texttt{schema\_version="1.0"}?};
+\node (err2) [error, right=1.8cm of v2] {\texttt{versi\_tidak\_dikenal}};
+\node (v3) [decision, below=0.55cm of v2] {V3: \textit{Field} lengkap?};
+\node (err3) [error, right=1.8cm of v3] {\texttt{medan\_hilang}};
+\node (v4) [decision, below=0.55cm of v3] {V4: Tipe data sah?};
+\node (err4) [error, right=1.8cm of v4] {\texttt{tipe\_salah}};
+\node (v5) [decision, below=0.55cm of v4] {V5: ID \& tenant cocok?};
+\node (err5) [error, right=1.8cm of v5] {\texttt{id\_tidak\_cocok}};
+\node (v6) [decision, below=0.55cm of v5] {V6: Ukuran $\leq 4096$~B?};
+\node (err6) [error, right=1.8cm of v6] {\texttt{terlalu\_besar}};
+\node (v7) [decision, below=0.55cm of v6] {V7: Duplikat?};
+\node (dup) [error, right=1.8cm of v7] {\texttt{duplikat++}};
+\node (v8) [decision, below=0.55cm of v7] {V8: Rentang fisika OK?};
+\node (flag) [process, right=1.8cm of v8] {Tandai \texttt{di\_luar\_rentang=1}};
+\node (insert) [process, below=0.6cm of v8] {INSERT ke database};
+\node (success) [success, below=0.5cm of insert] {\texttt{diterima++}};
+
+\draw [arrow] (start) -- (v1);
+\draw [arrow] (v1) -- node[anchor=east, font=\tiny] {Ya} (v2);
+\draw [arrow] (v1) -- node[anchor=south, font=\tiny] {Tidak} (err1);
+\draw [arrow] (v2) -- node[anchor=east, font=\tiny] {Ya} (v3);
+\draw [arrow] (v2) -- node[anchor=south, font=\tiny] {Tidak} (err2);
+\draw [arrow] (v3) -- node[anchor=east, font=\tiny] {Ya} (v4);
+\draw [arrow] (v3) -- node[anchor=south, font=\tiny] {Tidak} (err3);
+\draw [arrow] (v4) -- node[anchor=east, font=\tiny] {Ya} (v5);
+\draw [arrow] (v4) -- node[anchor=south, font=\tiny] {Tidak} (err4);
+\draw [arrow] (v5) -- node[anchor=east, font=\tiny] {Ya} (v6);
+\draw [arrow] (v5) -- node[anchor=south, font=\tiny] {Tidak} (err5);
+\draw [arrow] (v6) -- node[anchor=east, font=\tiny] {Ya} (v7);
+\draw [arrow] (v6) -- node[anchor=south, font=\tiny] {Tidak} (err6);
+\draw [arrow] (v7) -- node[anchor=east, font=\tiny] {Baru} (v8);
+\draw [arrow] (v7) -- node[anchor=south, font=\tiny] {Ya} (dup);
+\draw [arrow] (v8) -- node[anchor=east, font=\tiny] {Ya} (insert);
+\draw [arrow] (v8) -- node[anchor=south, font=\tiny] {Tidak} (flag);
+\draw [arrow] (flag) |- (insert);
+\draw [arrow] (insert) -- (success);
+\end{tikzpicture}
+\caption{Diagram alir validasi 8 tahap (V1-V8) untuk setiap pesan MQTT masuk.}
+\label{fig:flowchart-v1-v8}
+\end{figure}
+
+Bukti operasional penangkapan pesan cacat pada topik \texttt{iot5/g02-g12/g02-b01/state/online} disajikan pada Gambar~\ref{fig:dead-letter}. Tercatat empat penolakan dengan alasan \texttt{medan\_hilang} (ukuran 500~B) dan satu penolakan dengan alasan \texttt{json\_tidak\_sah} (ukuran 0~B).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{dok/tangkapan_dasbor/dead_letter_log_d5.jpg}
+\caption{Bukti \textit{Dead-Letter Log} (Panel D5) atas kegagalan validasi V1-V6 pada perangkat \texttt{g02-b01} tanggal 20 Desember 2026.}
+\label{fig:dead-letter}
+\end{figure}
+
+% =====================================================================
+% 3. HASIL PERIODE OBSERVASI
+% =====================================================================
+\section{Hasil Periode Observasi}
+\label{sec:hasil}
+
+Seluruh grafik pada bagian ini dihasilkan oleh \texttt{gnuplot} (\texttt{pdfcairo}) dari file \texttt{hasil/dat/*.dat} yang bersumber dari \texttt{hasil/stat.json}, lalu disimpan di \texttt{hasil/gbr/*.pdf}. Grafik evaluasi statistik ini terpisah dari screenshot \textit{dashboard}.
+
+\subsection{Kelompok 1: Kesehatan \textit{Ingestion}}
+
+Dalam jendela observasi \DurasiJendelaDetik{} detik, tercatat \TotalMasuk{} pesan masuk (\TotalDiterima{} diterima, \TotalDitolak{} ditolak ke tabel \texttt{surat\_mati}, dan \TotalDuplikat{} duplikat QoS 1), dengan laju penolakan \LajuPenolakan\% dan laju duplikat \LajuDuplikat\%.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Device ID & Diterima & Ditolak & Duplikat & Laju Penolakan (\%) \\
+\midrule
+\TabelPenerimaanPerangkat
+\bottomrule
+\end{tabular}
+\caption{Distribusi penerimaan per perangkat (sumber: \texttt{hasil/stat.json} \texttt{kelompok\_1\_penerimaan}).}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Jam WIB (di \texttt{stat.json}) & Setara UTC & Diterima & Ditolak & Duplikat & Total Masuk \\
+\midrule
+\TabelPenerimaanJam
+\bottomrule
+\end{tabular}
+\caption{Distribusi penerimaan per jam (sumber: \texttt{hasil/stat.json} dan \texttt{hasil/penghitung\_penerimaan.csv}).}
+\end{table}
+
+Contoh pesan tertolak yang terekam pada \texttt{hasil/surat\_mati\_contoh.csv} berasal dari topik \texttt{iot5/kelas5/esp32-node-01/telemetry/inference} (ID 15, alasan \texttt{json\_tidak\_sah}, ukuran 6~byte, waktu terima \texttt{2026-12-17T15:05:00.000+07:00}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{hasil/gbr/01_kesehatan_penerimaan.pdf}
+\caption{Grafik kesehatan \textit{ingestion} per perangkat.}
+\end{figure}
+
+\subsection{Kelompok 2: Ketersediaan Perangkat}
+
+Rata-rata proporsi waktu online mencapai \textbf{\RataProporsiDaring\%} dari \JumlahPerangkat{} perangkat selama jendela pengamatan \DurasiJendelaDetik{} detik.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Device ID & Online (\%) & Episode Offline & Shutdown & Will & Total Detik Offline \\
+\midrule
+\TabelKetersediaan
+\bottomrule
+\end{tabular}
+\caption{Ketersediaan perangkat selama periode pengamatan (sumber: \texttt{hasil/stat.json} \texttt{kelompok\_2\_ketersediaan}).}
+\end{table}
+
+Perangkat \texttt{esp32-node-01} mengalami 1 episode offline terkendali (\texttt{shutdown}) selama 300 detik (5 menit), sedangkan \texttt{esp32-node-02} aktif penuh tanpa interupsi. Tidak tercatat episode \texttt{luring\_will} (kehilangan kontak mendadak).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{hasil/gbr/02_ketersediaan_perangkat.pdf}
+\caption{Grafik proporsi waktu online per perangkat.}
+\end{figure}
+
+\subsection{Kelompok 3: Sebaran Hasil Inferensi}
+
+Tercatat \JumlahSampelInferensi{} sampel inferensi \textit{non-synthetic} dengan \JumlahLuarRentang{} sampel bertanda di luar rentang fisika (aturan V8). Distribusi label dan \textit{five-number summary} ditunjukkan pada dua tabel berikut.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lr}
+\toprule
+Label Inferensi & Frekuensi \\
+\midrule
+\texttt{normal} & \LabelNormal \\
+\texttt{anomali} & \LabelAnomali \\
+\bottomrule
+\end{tabular}
+\caption{Distribusi frekuensi label inferensi (sumber: \texttt{hasil/stat.json} \texttt{kelompok\_3\_inferensi}).}
+\end{table}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lr}
+\toprule
+Statistik & Nilai \\
+\midrule
+Minimum & \InfMin \\
+Kuartil 1 (Q1) & \InfQOne \\
+Median & \InfMedian \\
+Kuartil 3 (Q3) & \InfQThree \\
+Maksimum & \InfMax \\
+\bottomrule
+\end{tabular}
+\caption{\textit{Five-number summary} nilai numerik inferensi (sumber: \texttt{hasil/stat.json} \texttt{kelompok\_3\_inferensi}).}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{hasil/gbr/03_sebaran_inferensi.pdf}
+\caption{Grafik frekuensi label inferensi.}
+\end{figure}
+
+\subsection{Kelompok 4: Latensi \textit{End-to-End}}
+
+Dari \LatensiSampel{} sampel pengukuran latensi \textit{end-to-end} (selisih waktu perangkat ke waktu terima platform), diperoleh:
+\begin{itemize}
+    \item \textbf{Median:} \LatensiMedian{} ms
+    \item \textbf{Persentil ke-95 (P95):} \LatensiP{} ms
+    \item \textbf{Maksimum:} \LatensiMax{} ms
+\end{itemize}
+
+Seluruh sampel berada di bawah 62~ms sehingga menunjukkan distribusi yang rapat tanpa \textit{outlier} ekstrem pada skenario uji tersebut.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{hasil/gbr/04_cdf_latensi.pdf}
+\caption{Kurva CDF latensi \textit{end-to-end}.}
+\end{figure}
+
+\subsection{Kelompok 5: \textit{Campaign} OTA}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lr}
+\toprule
+Metrik OTA & Nilai \\
+\midrule
+Perangkat Sasaran & \OtaSasaran \\
+\textit{Campaign} Berhasil (\texttt{CONFIRMED}) & \OtaBerhasil \\
+\textit{Campaign} \textit{Rollback} (\texttt{ROLLED\_BACK}) & \OtaRollback \\
+\textit{Campaign} Gagal (\texttt{FAILED}) & \OtaGagal \\
+\textit{Campaign} Aktif & \OtaAktif \\
+\bottomrule
+\end{tabular}
+\caption{Ringkasan \textit{campaign} OTA (sumber: \texttt{hasil/stat.json} \texttt{kelompok\_5\_ota}).}
+\end{table}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lr}
+\toprule
+\textit{State} OTA & Durasi Rata-rata (detik) \\
+\midrule
+\texttt{OFFERED} & \OtaDurasiOffered \\
+\texttt{DOWNLOADING} & \OtaDurasiDownloading \\
+\texttt{VERIFYING} & \OtaDurasiVerifying \\
+\bottomrule
+\end{tabular}
+\caption{Rata-rata durasi per \textit{state} OTA (sumber: \texttt{hasil/stat.json} \texttt{kelompok\_5\_ota}).}
+\end{table}
+
+Satu \textit{campaign} mencapai \textit{state} \texttt{CONFIRMED} dan satu \textit{campaign} mengalami \texttt{ROLLED\_BACK}, tanpa adanya kegagalan permanen (\texttt{FAILED}) maupun \textit{campaign} yang menggantung (\texttt{aktif = 0}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{hasil/gbr/05_durasi_ota.pdf}
+\caption{Grafik rata-rata durasi per \textit{state} OTA.}
+\end{figure}
+
+\subsection{Kelompok 6: Pembandingan Antarperangkat}
+
+Uji statistik membandingkan distribusi latensi antara \texttt{esp32-node-01} dan \texttt{esp32-node-02} dengan metode \textbf{Mann-Whitney U} berkoreksi Holm-Bonferroni (\UjiJumlahPembandingan{} pembandingan):
+\begin{itemize}
+    \item \textbf{Hipotesis Nol ($H_0$):} Distribusi latensi \texttt{esp32-node-01} sama dengan \texttt{esp32-node-02}.
+    \item \textbf{Hipotesis Alternatif ($H_1$):} Distribusi latensi \texttt{esp32-node-01} berbeda dari \texttt{esp32-node-02}.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Device ID & $N$ & Median (ms) & IQR (ms) \\
+\midrule
+\TabelLatensiPerangkat
+\midrule
+\multicolumn{4}{l}{\textbf{Selisih Median:} \UjiSelisihMedian{} ms (\texttt{esp32-node-01} lebih cepat)} \\
+\bottomrule
+\end{tabular}
+\caption{Ringkasan latensi per perangkat (sumber: \texttt{hasil/stat.json} \texttt{kelompok\_6\_pembandingan}).}
+\end{table}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lr}
+\toprule
+Statistik Uji & Nilai \\
+\midrule
+$p$-value (Mann-Whitney U) & \UjiPValue \\
+$p$-value terkoreksi Holm-Bonferroni & \UjiPHolm \\
+\textit{Effect size} Cliff's $\delta$ & \UjiCliffsDelta \\
+95\% \textit{Confidence Interval} Bawah (ms) & \UjiCIBawah \\
+95\% \textit{Confidence Interval} Atas (ms) & \UjiCIAtas \\
+Shapiro-Wilk $p$ (\texttt{node-01}, \texttt{node-02}) & \UjiShapiroA, \UjiShapiroB \\
+Levene $p$ (homogenitas varians) & \UjiLeveneP \\
+\bottomrule
+\end{tabular}
+\caption{Hasil uji statistik dan pemeriksaan asumsi (sumber: \texttt{hasil/stat.json} \texttt{kelompok\_6\_pembandingan}).}
+\end{table}
+
+Karena $p_{\mathrm{adj}} = \UjiPHolm < 0{,}05$ dan Cliff's $\delta = \UjiCliffsDelta$ (\textit{effect size} maksimum tanpa tumpang tindih), $H_0$ ditolak: \texttt{esp32-node-01} memiliki latensi lebih rendah secara signifikan sebesar \UjiSelisihMedian{} ms (95\% CI [\UjiCIBawah, \UjiCIAtas] ms). Meskipun uji Shapiro-Wilk ($p = \UjiShapiroA$) dan Levene ($p = \UjiLeveneP$) menunjukkan data memenuhi asumsi normalitas dan homogenitas varians, metode non-parametrik Mann-Whitney U tetap dipilih agar tahan terhadap bentuk distribusi latensi.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{hasil/gbr/06_perbandingan_perangkat.pdf}
+\caption{Grafik perbandingan median latensi antarperangkat dengan rentang Q1 sampai Q3.}
+\end{figure}
+
+% =====================================================================
+% 4. DASBOR PEMANTAUAN WEB (D1-D7 & M7)
+% =====================================================================
+\section{\textit{Dashboard} Pemantauan Web (Panel D1-D7 dan Tab M7)}
+
+\subsection{Arsitektur dan Antarmuka API \textit{Dashboard}}
+
+\textit{Dashboard} dibangun dengan \textit{backend} FastAPI + Uvicorn (\texttt{platform/dasbor/app.py}) dan \textit{frontend} HTML5/CSS3/ES6+ JavaScript murni (\texttt{platform/dasbor/static/index.html}, \texttt{app.js}, \texttt{styles.css}) bertema gelap minimalis. Antarmuka melakukan \textit{polling} otomatis setiap 3000~ms (\texttt{setInterval(refreshAll, 3000)}) dan melakukan sanitasi nilai dinamis menggunakan fungsi \texttt{esc()} (meng-escape karakter \texttt{\&}, \texttt{<}, \texttt{>}) serta \texttt{textContent} untuk meminimalkan risiko XSS.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}L{1.7cm}L{5.4cm}L{8.5cm}@{}}
+\toprule
+Metode & Endpoint & Fungsi \\
+\midrule
+GET & \texttt{/} & Menyajikan antarmuka \textit{dashboard} (\textit{Live Monitor}, \textit{Historical Data}, \textit{PDF Report}). \\
+GET & \texttt{/healthz} & Pemeriksaan kesehatan layanan (\texttt{status}, \texttt{db\_ready}, \texttt{mqtt\_started}). \\
+GET & \texttt{/api/perangkat} & Daftar perangkat, status 3 \textit{state}, \texttt{fw\_version}, \texttt{slot\_aktif}, dan \texttt{mode} (D1, D2). \\
+GET & \texttt{/api/telemetri/inferensi} & Sebaran klasifikasi 6 gas P2 dan aliran inferensi terbaru (D3). \\
+GET & \texttt{/api/ota/ringkasan} & Progres \textit{campaign} OTA, deteksi \textit{stall}, serta riwayat gagal dan \textit{rollback} (D4). \\
+GET & \texttt{/api/kesehatan/penerimaan} & \textit{Counter} penerimaan dan log \textit{dead-letter} (D5). \\
+GET/POST & \texttt{/api/alarm}, \texttt{/api/alarm/\{id\}/akui} & Daftar alarm aktif/riwayat dan \textit{acknowledge} alarm (D6). \\
+GET/POST & \texttt{/api/firmware}, \texttt{/api/firmware/upload} & Daftar dan unggah file biner \texttt{.bin} beserta hash SHA-256. \\
+POST & \texttt{/api/ota/kampanye} & Pembuatan dan pengiriman \textit{campaign} OTA ke broker MQTT. \\
+GET & \texttt{/api/historis}, \texttt{/api/historis/ekspor} & Query dengan \textit{pagination} dan ekspor CSV arsip historis (D7). \\
+POST/GET & \texttt{/api/laporan/buat}, \texttt{/status}, \texttt{/unduh/\{pdf|stat|zip\}} & Eksekusi dan pengunduhan bundel laporan M7. \\
+\bottomrule
+\end{tabular}
+\caption{Daftar \textit{endpoint} REST API pada \textit{dashboard} FastAPI (sumber: \texttt{README.md} dan \texttt{platform/dasbor/static/app.js}).}
+\end{table}
+
+\needspace{7cm}
+\subsection{Pemetaan 7 Panel Utama (D1-D7)}
+
+\begin{longtable}{@{}lL{14.6cm}@{}}
+\toprule
+Panel & Fungsi Utama \\
+\midrule
+\endhead
+\textbf{D1} & \textbf{Daftar Perangkat:} Status koneksi 3 \textit{state} per \texttt{device\_id} (\textit{ONLINE}, \textit{OFFLINE (Shutdown)}, dan \textit{LOST CONTACT (LWT)}) beserta \textit{timestamp} UTC/WIB. \\
+\midrule
+\textbf{D2} & \textbf{Firmware dan Mode:} Pelacakan \texttt{fw\_version}, slot partisi aktif (\texttt{Slot A} / \texttt{Slot B}), dan mode (\texttt{live} / \texttt{replay}) yang bersumber langsung dari telemetri. \\
+\midrule
+\textbf{D3} & \textbf{Grafik dan Tabel Klasifikasi 6 Gas:} Diagram batang SVG interaktif 6 kelas gas P2 (1: \textit{Ethanol}, 2: \textit{Ethylene}, 3: \textit{Ammonia}, 4: \textit{Acetaldehyde}, 5: \textit{Acetone}, 6: \textit{Toluene}) beserta filter perangkat, rentang waktu, dan tabel inferensi terbaru. \\
+\midrule
+\textbf{D4} & \textbf{\textit{Campaign} OTA:} Progres 10 \textit{state} OTA, deteksi \textit{stall} (\texttt{OTA\_STALL\_THRESHOLD\_S = 60} detik), riwayat gagal/\textit{rollback}, serta formulir unggah firmware dan peluncuran \textit{campaign}. \\
+\midrule
+\textbf{D5} & \textbf{KPI Penerimaan dan \textit{Dead-Letter Log}:} Kartu \textit{counter} \textit{accepted}, \textit{rejected}, \textit{duplicate}, serta inspektor tabel \texttt{surat\_mati} untuk \textit{payload} gagal validasi V1-V6. \\
+\midrule
+\textbf{D6} & \textbf{Tabel Alarm:} Daftar alarm aktif dan riwayat dengan tingkat keparahan serta aksi \textit{acknowledge}. \\
+\midrule
+\textbf{D7} & \textbf{\textit{Historical Data Explorer}:} Tab khusus penjelajah arsip tabel \texttt{telemetri}, \texttt{kejadian}, dan \texttt{surat\_mati} dengan filter perangkat, subtopik/alasan, mode, rentang tanggal, \textit{pagination}, dan ekspor CSV. \\
+\bottomrule
+\caption{Pemetaan 7 panel \textit{dashboard} Kelas 5C (sumber: \texttt{README.md} dan \texttt{platform/dasbor/static/index.html}).}
+\end{longtable}
+
+\subsection{Screenshot Antarmuka \textit{Dashboard}}
+
+Seluruh screenshot berikut berfungsi murni sebagai bukti implementasi antarmuka (UI), terpisah dari grafik evaluasi statistik \texttt{gnuplot} pada Bagian~\ref{sec:hasil}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{dok/tangkapan_dasbor/01_live_monitor_overview.png}
+\caption{Ringkasan antarmuka \textit{Live Monitor} \textit{Dashboard} Web (Panel D1, D2, D3, dan D5) (sumber: \texttt{dok/tangkapan\_dasbor/01\_live\_monitor\_overview.png}).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{dok/tangkapan_dasbor/02_d3_6gas_chart_table.png}
+\caption{Panel D3: Grafik batang klasifikasi 6 kelas gas P2 beserta tabel aliran inferensi (sumber: \texttt{dok/tangkapan\_dasbor/02\_d3\_6gas\_chart\_table.png}).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{dok/tangkapan_dasbor/live_table_g02_b01.jpg}
+\caption{Baris rekaman inferensi uji aktual untuk perangkat \texttt{g02-b01} pada \texttt{2026-12-20 17:05:00 WIB} (kelas 1 / \textit{Ethanol}, nilai 0.00, confidence 0.0\%, latensi 0.0~ms, slot A, mode \texttt{replay (synthetic)}, status rentang V8: \texttt{Normal}).}
+\label{fig:live-g02}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{dok/tangkapan_dasbor/03_ota_alarms_deadletter.png}
+\caption{Panel D4, D5, dan D6: Progres \textit{campaign} OTA, formulir \textit{firmware registry}, daftar alarm, dan log \textit{dead-letter} (sumber: \texttt{dok/tangkapan\_dasbor/03\_ota\_alarms\_deadletter.png}).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.8\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{dok/tangkapan_dasbor/04_d7_historical_explorer.jpg}
+    \caption{Panel filter dan KPI ringkasan (D7).}
+\end{subfigure}
+
+\medskip
+\begin{subfigure}[b]{0.8\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{dok/tangkapan_dasbor/05_d7_historical_table.jpg}
+    \caption{Tabel rekaman historis dengan \textit{pagination} (D7).}
+\end{subfigure}
+\caption{Panel D7: \textit{Historical Data Explorer} untuk pencarian arsip dan ekspor CSV (sumber: \texttt{dok/tangkapan\_dasbor/}).}
+\end{figure}
+
+% =====================================================================
+% 5. DATABASE (SUPABASE)
+% =====================================================================
+\section{Database (Supabase PostgreSQL)}
+\label{sec:database}
+
+\subsection{Peran Supabase dalam Platform}
+
+Supabase menyediakan PostgreSQL terkelola yang dipakai sebagai database produksi. Proyek Supabase bernama \textit{IoT Project} dengan \textit{branch} \texttt{main} berlabel \textit{Production}, dan seluruh tabel platform berada pada \textit{schema} \texttt{public}. SQLite mode WAL tetap dipakai untuk pengembangan lokal dan pengujian otomatis, sedangkan Supabase dipakai oleh layanan yang berjalan di Railway.
+
+Pemisahan ini dipilih karena tiga alasan:
+\begin{enumerate}
+    \item \textbf{Data tidak ikut hilang bersama container.} \textit{Filesystem} container Railway dapat kembali kosong saat \textit{redeploy} atau \textit{restart}. Data telemetri, alarm, dan riwayat OTA tetap aman karena disimpan di luar container.
+    \item \textbf{Aturan data ditegakkan oleh database.} Deduplikasi QoS 1 memakai \textit{constraint} \texttt{UNIQUE(device\_id, msg\_id)}, sehingga pesan ganda tetap tertolak walaupun layanan \textit{ingestion} baru saja dimulai ulang.
+    \item \textbf{Isi tabel mudah diperiksa.} \textit{Table Editor} dan \textit{SQL Editor} pada Supabase memungkinkan pemeriksaan data secara langsung tanpa melalui \textit{dashboard} platform.
+\end{enumerate}
+
+\subsection{Konfigurasi Koneksi}
+
+Layanan terhubung ke Supabase melalui \textit{Shared Pooler} memakai \textit{driver} \texttt{psycopg3} dengan SSL. Parameter koneksi ditunjukkan pada Tabel~\ref{tab:supabase-koneksi} dan Gambar~\ref{fig:supabase-koneksi}. \textit{Connection string} lengkap hanya disimpan sebagai \textit{environment variable} \texttt{DATABASE\_URL} di Railway (Bagian~\ref{sec:railway}). Identitas proyek pada gambar sengaja ditutup.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}L{3.2cm}L{5.6cm}L{6.8cm}@{}}
+\toprule
+Parameter & Nilai & Keterangan \\
+\midrule
+Metode koneksi & \textit{Shared Pooler} & Koneksi dikelola \textit{pooler} milik Supabase \\
+Host & \texttt{aws-0-eu-central-1.pooler.\allowbreak supabase.com} & \textit{Region} AWS \texttt{eu-central-1} (Frankfurt) \\
+Port & \texttt{5432} & \textit{Session mode} pada \textit{pooler} \\
+Database & \texttt{postgres} & Database bawaan proyek Supabase \\
+User & \texttt{postgres.<project-ref>} & Nilai asli tidak dicantumkan \\
+Password & Tidak dicantumkan & Disimpan di dalam \texttt{DATABASE\_URL} \\
+\bottomrule
+\end{tabular}
+\caption{Parameter koneksi Supabase yang dipakai platform.}
+\label{tab:supabase-koneksi}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.46\textwidth]{dok/tangkapan_dasbor/10_supabase_koneksi.jpg}
+\caption{Parameter koneksi \textit{Shared Pooler} pada Supabase (identitas proyek ditutup).}
+\label{fig:supabase-koneksi}
+\end{figure}
+
+\subsection{Struktur Tabel}
+
+Skema dibuat dari \texttt{platform/basisdata/skema\_postgres.sql} dan terdiri dari 10 tabel. Tabel~\ref{tab:supabase-tabel} mengelompokkan setiap tabel menurut isi, komponen yang menulis, dan bagian platform yang memakainya.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}L{3.6cm}L{5.3cm}L{2.8cm}L{3.3cm}@{}}
+\toprule
+Tabel & Isi & Ditulis oleh & Dipakai oleh \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Perangkat dan telemetri}} \\
+\texttt{perangkat} & Identitas dan status koneksi 3 \textit{state} & \textit{Ingestion} & D1, D2 \\
+\texttt{telemetri} & Data \textit{inference}, \textit{raw}, dan \textit{health} & \textit{Ingestion} & D2, D3, D7, M7 \\
+\texttt{kejadian} & Alarm dan perubahan status & \textit{Ingestion} & D6, D7 \\
+\texttt{episode\_luring} & Durasi dan penyebab offline & \textit{Ingestion} & M7 (Kelompok 2) \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Kualitas \textit{ingestion}}} \\
+\texttt{surat\_mati} & \textit{Dead-letter} beserta alasan penolakan & \textit{Ingestion} & D5, D7 \\
+\texttt{penghitung\_penerimaan} & \textit{Counter} \textit{accepted}, \textit{rejected}, \textit{duplicate} & \textit{Ingestion} & D5, M7 (Kelompok 1) \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{OTA}} \\
+\texttt{firmware\_registri} & Versi, ukuran, dan SHA-256 file & \textit{Firmware Registry} & D4 \\
+\texttt{ota\_kampanye} & \textit{Metadata} \textit{campaign} OTA & Server OTA & D4 \\
+\texttt{ota\_perangkat\_status} & Progres OTA terkini per perangkat & \textit{Progress Monitor} & D4 \\
+\texttt{ota\_riwayat\_state} & Riwayat transisi \textit{state} OTA & \textit{Progress Monitor} & D4, M7 (Kelompok 5) \\
+\bottomrule
+\end{tabular}
+\caption{Pengelompokan 10 tabel pada Supabase beserta penulis dan pemakainya.}
+\label{tab:supabase-tabel}
+\end{table}
+
+\subsection{Dokumentasi Isi Tabel}
+
+\subsubsection{Tabel \texttt{telemetri}}
+
+Gambar~\ref{fig:supabase-telemetri} menunjukkan tabel \texttt{telemetri} yang berisi 149 \textit{record}. Baris yang terlihat berasal dari dua \textit{tenant}, yaitu \texttt{kelas5} (perangkat \texttt{esp32-node-01}) dan \texttt{g02-g12} (perangkat \texttt{g02-b01}). Setiap baris membawa \texttt{device\_id}, \texttt{tenant}, \texttt{msg\_id}, dan \texttt{subtopik} sehingga asal setiap pesan dapat ditelusuri.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{dok/tangkapan_dasbor/08_supabase_telemetri.jpg}
+\caption{Tabel \texttt{telemetri} pada Supabase \textit{Table Editor} (149 \textit{record}), beserta daftar 10 tabel pada \textit{schema} \texttt{public}.}
+\label{fig:supabase-telemetri}
+\end{figure}
+
+\subsubsection{Tabel \texttt{surat\_mati}}
+
+Gambar~\ref{fig:supabase-surat-mati} menunjukkan 6 pesan yang ditolak pada tahap validasi. Rinciannya dirangkum pada Tabel~\ref{tab:supabase-tolak}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{dok/tangkapan_dasbor/09_supabase_surat_mati.jpg}
+\caption{Tabel \texttt{surat\_mati} pada Supabase yang menyimpan \textit{dead-letter} dari perangkat \texttt{g02-b01} (6 \textit{record}).}
+\label{fig:supabase-surat-mati}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}L{3.4cm}L{3.1cm}L{7.0cm}r@{}}
+\toprule
+Subtopik & Alasan & Detail & Jumlah \\
+\midrule
+\texttt{state/online} & \texttt{medan\_hilang} & \textit{Field} \texttt{online} tidak ada pada \textit{payload} & 4 \\
+\texttt{state/online} & \texttt{json\_tidak\_sah} & \textit{Payload} kosong, gagal di-\textit{parse} sebagai JSON & 1 \\
+\texttt{telemetry/inference} & \texttt{medan\_hilang} & \textit{Field} \texttt{label} tidak ada pada \textit{payload} & 1 \\
+\midrule
+\multicolumn{3}{@{}l}{Total} & 6 \\
+\bottomrule
+\end{tabular}
+\caption{Rincian pesan yang ditolak pada tabel \texttt{surat\_mati} di Supabase.}
+\label{tab:supabase-tolak}
+\end{table}
+
+\subsubsection{Contoh Query Pemeriksaan}
+
+Rekap seperti Tabel~\ref{tab:supabase-tolak} dapat diperoleh melalui \textit{SQL Editor} Supabase dengan query berikut.
+
+\begin{lstlisting}[language=SQL,caption={Contoh query pemeriksaan data pada Supabase}]
+-- Rekap dead-letter per topik dan alasan penolakan
+SELECT topik, alasan_penolakan, detail, COUNT(*) AS jumlah
+FROM surat_mati
+GROUP BY topik, alasan_penolakan, detail
+ORDER BY jumlah DESC;
+
+-- Jumlah record telemetri per tenant dan perangkat
+SELECT tenant, device_id, COUNT(*) AS jumlah
+FROM telemetri
+GROUP BY tenant, device_id
+ORDER BY jumlah DESC;
+\end{lstlisting}
+
+\subsection{Pembahasan}
+
+\begin{enumerate}
+    \item \textbf{Integrasi \textit{end-to-end} berjalan.} Data perangkat \texttt{g02-b01} pada \textit{tenant} \texttt{g02-g12} tersimpan di Supabase, sehingga jalur dari broker, \textit{ingestion}, sampai database sudah terhubung. Rekaman uji perangkat ini bermode \texttt{replay (synthetic)} seperti terlihat pada Gambar~\ref{fig:live-g02}, sehingga yang dibuktikan adalah jalur datanya, bukan hasil pengukuran gas dari perangkat fisik.
+
+    \item \textbf{Pesan cacat tidak mencemari data utama.} Pesan yang gagal validasi masuk ke \texttt{surat\_mati}, bukan ke \texttt{telemetri}. Kolom \texttt{detail} menyebut \textit{field} yang bermasalah, sehingga tim perangkat dapat langsung memperbaiki \textit{payload}.
+
+    \item \textbf{Sumber kesalahan terbanyak adalah format \textit{payload}.} Lima dari enam penolakan disebabkan \textit{field} wajib yang tidak dikirim. Artinya, \textit{payload} \texttt{g02-b01} pada saat itu belum sepenuhnya mengikuti Kontrak MQTT v1.0, terutama pada \texttt{state/online}.
+
+    \item \textbf{Nilai \texttt{id} tidak selalu berurutan.} Pada Gambar~\ref{fig:supabase-telemetri}, \texttt{id} melompat dari 150 ke 187. Pada PostgreSQL, \textit{sequence} tetap bertambah ketika \textit{insert} gagal atau ditolak oleh \textit{constraint}, sehingga lompatan ini tidak dengan sendirinya berarti ada data yang terhapus. Jumlah data harus dihitung dengan \texttt{COUNT(*)}, bukan dari \texttt{id} terbesar.
+
+    \item \textbf{Jumlah \textit{record} berbeda dari statistik laporan.} Angka 149 \textit{record} adalah seluruh isi tabel \texttt{telemetri} saat screenshot diambil. Statistik pada Bagian~\ref{sec:hasil} hanya menghitung \TotalDiterima{} pesan diterima pada satu periode observasi dengan filter \texttt{synthetic = 0}, sehingga kedua angka tidak dapat dibandingkan langsung.
+
+    \item \textbf{Jarak \textit{region} memengaruhi waktu tulis.} Supabase berada di \texttt{eu-central-1}, sedangkan broker EMQX berada di \texttt{asia-southeast1}. Setiap operasi database menempuh jarak antarbenua. Memindahkan database ke \textit{region} Asia dapat mengurangi waktu tulis bila volume pesan bertambah.
+
+    \item \textbf{\textit{Session mode} sesuai untuk layanan ini.} \textit{Ingestion} dan \textit{dashboard} berjalan terus-menerus dengan jumlah koneksi sedikit. \textit{Transaction mode} lebih cocok untuk layanan \textit{serverless} yang membuka banyak koneksi singkat.
+\end{enumerate}
+
+% =====================================================================
+% 6. DEPLOYMENT (RAILWAY)
+% =====================================================================
+\section{Deployment pada Railway}
+\label{sec:railway}
+
+\subsection{Arsitektur Deployment}
+
+Platform di-\textit{deploy} pada Railway sebagai satu \textit{service} bernama \texttt{iot\_project} di dalam proyek \textit{worthy-radiance}, \textit{environment} \textit{production}. Container menjalankan FastAPI + Uvicorn pada port 8080 dan dapat diakses melalui \url{https://iotproject-production-512c39c2.up.railway.app}. Hubungan Railway dengan layanan lain ditunjukkan pada Gambar~\ref{fig:railway-arsitektur}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={rectangle, rounded corners, draw=black, align=center, font=\small, minimum width=3.0cm, minimum height=1.1cm},
+  arrow/.style={thick, -{Stealth[length=2.5mm]}},
+  both/.style={thick, {Stealth[length=2.5mm]}-{Stealth[length=2.5mm]}},
+  lbl/.style={font=\scriptsize, align=center}]
+\node[box, fill=blue!12] (web) at (0,1.8) {\textit{Dashboard} Web\\FastAPI :8080};
+\node[box, fill=blue!12] (ing) at (0,0) {\textit{Ingestion}\\Validator V1-V8};
+\node[box, fill=blue!12] (ota) at (0,-1.8) {Server OTA\\\textit{Chunker}};
+\begin{scope}[on background layer]
+\node[draw=violet!70!black, dashed, rounded corners, fill=violet!5, fit=(web)(ing)(ota), inner xsep=0.4cm, inner ysep=0.45cm, label={[font=\small\bfseries]above:Railway: \texttt{iot\_project}}] (rail) {};
+\end{scope}
+\node[box, fill=green!15] (user) at (-6,1.8) {Browser\\Pengguna};
+\node[box, fill=yellow!18] (emqx) at (-6,-0.9) {EMQX Cloud\\Serverless};
+\node[box, fill=green!15] (esp) at (-6,-3.4) {ESP32\\Kelas 5A};
+\node[cylinder, shape border rotate=90, aspect=0.25, draw=black, fill=orange!18, align=center, font=\small, minimum width=3.0cm, minimum height=1.7cm] (db) at (6,0) {Supabase\\PostgreSQL};
+\draw[both] (user.east) -- node[lbl, above, pos=0.42] {HTTPS} (web.west);
+\draw[arrow] (emqx.east) -- node[lbl, above, sloped, pos=0.4] {telemetri} (ing.west);
+\draw[both] (emqx.east) -- node[lbl, below, sloped, pos=0.4] {topik OTA} (ota.west);
+\draw[both] (esp.north) -- node[lbl, right] {MQTT TLS :8883} (emqx.south);
+\draw[both] (rail.east |- db.west) -- node[lbl, above] {SSL :5432} node[lbl, below] {\texttt{DATABASE\_URL}} (db.west);
+\end{tikzpicture}
+\caption{Arsitektur \textit{deployment} platform pada Railway beserta koneksinya ke EMQX Cloud dan Supabase.}
+\label{fig:railway-arsitektur}
+\end{figure}
+
+\subsection{Konfigurasi \textit{Environment Variable}}
+
+Seluruh konfigurasi yang berbeda antara lingkungan lokal dan produksi disimpan sebagai \textit{service variable} di Railway, bukan di dalam kode. Gambar~\ref{fig:railway-variables} menunjukkan \textit{service} berstatus \textit{Online} dengan 10 \textit{service variable} yang nilainya disamarkan oleh Railway. Fungsi setiap variabel dijelaskan pada Tabel~\ref{tab:railway-variables}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{dok/tangkapan_dasbor/11_railway_variables.jpg}
+\caption{\textit{Service} \texttt{iot\_project} berstatus \textit{Online} dan daftar 10 \textit{service variable} pada Railway.}
+\label{fig:railway-variables}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}L{4.4cm}L{8.6cm}L{2.4cm}@{}}
+\toprule
+Variabel & Fungsi & Sifat \\
+\midrule
+\texttt{RUN\_INGESTOR\_IN\_WEB} & Menjalankan \textit{ingestion} di dalam proses web yang sama & Konfigurasi \\
+\texttt{MQTT\_HOST} & Alamat broker EMQX Cloud & Konfigurasi \\
+\texttt{MQTT\_PORT} & Port broker (8883 untuk TLS) & Konfigurasi \\
+\texttt{MQTT\_USE\_TLS} & Mengaktifkan koneksi TLS ke broker & Konfigurasi \\
+\texttt{MQTT\_USERNAME} & Nama akun platform pada broker & Rahasia \\
+\texttt{MQTT\_PASSWORD} & Password akun platform pada broker & Rahasia \\
+\texttt{MQTT\_TENANT} & \textit{Tenant} yang dipakai pada topik MQTT & Konfigurasi \\
+\texttt{DATABASE\_URL} & \textit{Connection string} Supabase & Rahasia \\
+\texttt{OTA\_STALL\_THRESHOLD\_S} & Batas waktu deteksi \textit{stall} OTA dalam detik & Konfigurasi \\
+\texttt{RATE\_LIMIT\_CHUNK\_MS} & Jeda antar-\textit{chunk} OTA dalam milidetik & Konfigurasi \\
+\bottomrule
+\end{tabular}
+\caption{Fungsi 10 \textit{service variable} pada Railway.}
+\label{tab:railway-variables}
+\end{table}
+
+\subsection{Alur Deployment dan Pemeriksaan}
+
+\begin{enumerate}
+    \item \textbf{Siapkan \textit{image}.} Repositori menyediakan \texttt{Dockerfile} dan \texttt{railway.toml} sebagai dasar \textit{build} dan konfigurasi \textit{service}.
+    \item \textbf{Isi \textit{service variable}.} Kredensial MQTT dan \texttt{DATABASE\_URL} dimasukkan melalui tab \textit{Variables}.
+    \item \textbf{Jalankan \textit{deploy}.} Setelah berhasil, status \textit{service} berubah menjadi \textit{Online}.
+    \item \textbf{Periksa \textit{health endpoint}.} \textit{Endpoint} \texttt{/healthz} melaporkan \texttt{status}, \texttt{db\_ready}, dan \texttt{mqtt\_started}, sehingga koneksi ke Supabase dan EMQX dapat diperiksa dalam satu permintaan.
+    \item \textbf{Periksa data.} \textit{Record} baru harus muncul pada \textit{dashboard} dan pada \textit{Table Editor} Supabase.
+\end{enumerate}
+
+\begin{lstlisting}[language=bash,caption={Pemeriksaan kesehatan layanan pada Railway}]
+curl https://iotproject-production-512c39c2.up.railway.app/healthz
+\end{lstlisting}
+
+\subsection{Pembahasan}
+
+\begin{enumerate}
+    \item \textbf{Satu \textit{service} membuat pengelolaan sederhana.} Dengan \texttt{RUN\_INGESTOR\_IN\_WEB}, \textit{ingestion} dan \textit{dashboard} berjalan dalam satu container. Pilihan ini hemat sumber daya dan cocok untuk skala tugas. Konsekuensinya, \textit{restart} pada \textit{dashboard} juga menghentikan \textit{ingestion} sementara.
+
+    \item \textbf{Kredensial terpisah dari kode.} Password MQTT dan \textit{connection string} hanya berada di Railway. Perubahan password tidak memerlukan perubahan kode, dan repositori tetap bebas dari kredensial.
+
+    \item \textbf{Data dan file firmware memiliki ketahanan berbeda.} Data pada Supabase tidak terpengaruh \textit{redeploy}. File firmware \texttt{.bin} disimpan di dalam container, sehingga memerlukan \textit{persistent volume} pada \texttt{/app/data} agar tidak hilang.
+
+    \item \textbf{Parameter OTA dapat diubah tanpa mengubah kode.} \texttt{RATE\_LIMIT\_CHUNK\_MS} dan \texttt{OTA\_STALL\_THRESHOLD\_S} dapat disesuaikan dengan kondisi jaringan perangkat langsung dari Railway.
+\end{enumerate}
+
+% =====================================================================
+% 7. SERVER OTA DAN REGISTRI FIRMWARE
+% =====================================================================
+\section{Server OTA dan \textit{Firmware Registry}}
+
+\subsection{Arsitektur OTA Berbasis \textit{Chunk}}
+
+Subsistem server OTA pada direktori \texttt{platform/ota\_server/} terdiri dari empat komponen:
+\begin{enumerate}
+    \item \textbf{\textit{Firmware Registry} (\texttt{registri.py}):} Menyimpan metadata versi, \texttt{fw\_version\_code}, nama file, hash SHA-256 penuh, ukuran byte, waktu unggah, catatan perubahan, serta ekspor CSV audit ke \texttt{hasil/registri\_firmware.csv}.
+    \item \textbf{\textit{Manifest Generator} (\texttt{manifes.py}):} Membentuk manifest JSON sesuai \texttt{kontrak/\allowbreak kontrak\_ota\_v1.0.md} untuk diterbitkan ke \texttt{iot5/\{tenant\}/\{device\_id\}/ota/offer}.
+    \item \textbf{\textit{Chunker} (\texttt{chunker.py}):} Memotong biner firmware dengan ukuran default \texttt{chunk\_size\_byte = 512}~byte, mengkodekan setiap \textit{chunk} ke Base64, menyertakan \texttt{chunk\_sha256} per \textit{chunk}, menerapkan batas waktu default \texttt{timeout\_unduh\_s = 120}~detik, jeda awal \texttt{offer\_delay\_s = 0.2}~detik, dan \textit{rate limiting} antar-\textit{chunk} default \texttt{rate\_limit\_ms = 30}~ms (QoS 1).
+    \item \textbf{\textit{Progress Monitor} (\texttt{monitor.py}):} Memantau topik \texttt{ota/status} dan \texttt{ota/ack}, mencatat seluruh transisi ke tabel \texttt{ota\_riwayat\_state}, memperbarui \texttt{ota\_perangkat\_status}, dan mendeteksi kondisi \textit{stall}.
+\end{enumerate}
+
+\subsection{\textit{State Machine} OTA (10 \textit{State})}
+
+Protokol OTA v1.0 mengikuti 10 \textit{state} berikut, sesuai kontrak pada Lampiran B (halaman~\pageref{lamp:ota}): \texttt{IDLE}, \texttt{OFFERED}, \texttt{DOWNLOADING}, \texttt{VERIFYING}, \texttt{READY\_TO\_BOOT}, \texttt{REBOOTING}, \texttt{SELF\_TEST}, \texttt{CONFIRMED}, \texttt{FAILED}, dan \texttt{ROLLED\_BACK}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  state/.style={rectangle, rounded corners, minimum width=2.9cm, minimum height=0.8cm, align=center, draw=black, fill=blue!12, font=\scriptsize},
+  ok/.style={-{Stealth[length=2.2mm]}, green!50!black, line width=1.1pt},
+  bad/.style={-{Stealth[length=2.2mm]}, red!75!black, thick},
+  back/.style={-{Stealth[length=2.2mm]}, dashed, thick, gray!80!black},
+  lbl/.style={font=\scriptsize, black}]
+\node[state] (idle) at (0,0) {IDLE};
+\node[state] (offered) at (4.3,0) {OFFERED};
+\node[state] (downloading) at (8.6,0) {DOWNLOADING};
+\node[state] (verifying) at (12.9,0) {VERIFYING};
+\node[state, fill=red!20] (failed) at (8.6,-2.3) {FAILED};
+\node[state, fill=red!20] (rollback) at (4.3,-2.3) {ROLLED\_BACK};
+\node[state] (ready) at (12.9,-4.6) {READY\_TO\_BOOT};
+\node[state] (rebooting) at (8.6,-4.6) {REBOOTING};
+\node[state] (selftest) at (4.3,-4.6) {SELF\_TEST};
+\node[state, fill=green!22] (confirmed) at (0,-4.6) {CONFIRMED};
+\draw[ok] (idle) -- node[above,lbl] {manifest} (offered);
+\draw[ok] (offered) -- (downloading);
+\draw[ok] (downloading) -- (verifying);
+\draw[ok] (verifying) -- node[right,lbl] {hash OK} (ready);
+\draw[ok] (ready) -- (rebooting);
+\draw[ok] (rebooting) -- (selftest);
+\draw[ok] (selftest) -- node[above,lbl] {test OK} (confirmed);
+\draw[bad] (downloading) -- node[right,lbl] {timeout/hash} (failed);
+\draw[bad] ([xshift=-0.9cm]verifying.south) |- node[below,lbl,pos=0.75] {SHA-256 fail} (failed.east);
+\draw[bad] ([xshift=0.9cm]offered.south) -- ([xshift=0.9cm,yshift=-1.15cm]offered.south) -| ([xshift=-0.45cm]failed.north);
+\draw[bad] ([xshift=-0.9cm]rebooting.north) -- ([xshift=-0.9cm,yshift=0.75cm]rebooting.north) -| ([xshift=0.9cm]rollback.south);
+\node[lbl,anchor=south] at (6.5,-3.45) {boot fail};
+\node[lbl,anchor=west] at (5.25,-0.75) {ditolak};
+\draw[bad] (selftest) -- node[left,lbl] {test fail} (rollback);
+\draw[back] (confirmed.north) -- ([yshift=0cm]idle.south);
+\draw[back] (rollback.west) -| ([xshift=0.5cm]idle.south);
+\draw[back] ([xshift=-0.9cm]failed.north) |- ([xshift=1.0cm,yshift=-0.75cm]idle.south) -- ([xshift=1.0cm]idle.south);
+\end{tikzpicture}
+\caption{Diagram \textit{state machine} OTA (10 \textit{state}) dengan jalur berhasil (hijau) dan jalur kegagalan/\textit{rollback} (merah).}
+\end{figure}
+
+\subsection{\textit{Firmware Registry} Aktual}
+
+Isi file ekspor \texttt{hasil/registri\_firmware.csv} yang terekam pada repositori disajikan pada tabel berikut.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}rllrll@{}}
+\toprule
+ID & Versi (Kode) & File & Ukuran & SHA-256 (awalan) & Tanggal Unggah \\
+\midrule
+15 & 1.1.0 (10100) & \texttt{fw\_demo\_1\_1\_0.bin} & 1024 B & \texttt{431c781d9279...} & \texttt{2026-12-18T17:02:22+07:00} \\
+\bottomrule
+\end{tabular}
+\caption{Catatan aktual \textit{firmware registry} (sumber: \texttt{hasil/registri\_firmware.csv}; catatan perubahan: \textit{Rilis stabil}).}
+\end{table}
+
+% =====================================================================
+% 8. PIPELINE PELAPORAN PDF OTOMATIS
+% =====================================================================
+\section{\textit{Pipeline} Pelaporan PDF Otomatis (M7)}
+
+\subsection{Orkestrasi Satu Perintah}
+
+Pembangkitan laporan PDF otomatis dapat dijalankan melalui satu perintah CLI maupun langsung melalui tab \textbf{PDF Report} pada \textit{dashboard} web:
+
+\begin{lstlisting}[language=bash,caption={Perintah pembangkitan laporan otomatis M7}]
+bash laporan_otomatis/jalankan.sh 2026-12-17T00:00:00Z 2026-12-18T23:59:59Z
+# Atau lintas sistem operasi:
+python -m laporan_otomatis.jalankan_rantai 2026-12-17T00:00:00Z 2026-12-18T23:59:59Z
+\end{lstlisting}
+
+Lima tahapan orkestrasi pada \texttt{laporan\_otomatis/jalankan\_rantai.py}:
+\begin{enumerate}
+    \item \textbf{Query SQL (\texttt{laporan\_otomatis/query/01\_*.sql} s.d. \texttt{06\_*.sql}):} Mengekstraksi agregasi penerimaan, episode offline, inferensi, latensi, riwayat OTA, dan pembandingan perangkat dengan penyaringan \texttt{synthetic = 0}.
+    \item \textbf{Agregasi dan Statistik (\texttt{agregasi.py} dan \texttt{statistik.py}):} Menghasilkan file \texttt{hasil/dat/*.dat} serta \texttt{hasil/stat.json} beserta file \textit{checksum} \texttt{hasil/stat.json.sha256} memakai NumPy dan SciPy.
+    \item \textbf{Render Grafik \texttt{gnuplot} (\texttt{laporan\_otomatis/gnuplot/01\_*.gp} s.d. \texttt{06\_*.gp}):} Merender 6 grafik vektor ke \texttt{hasil/gbr/*.pdf} memakai terminal \texttt{pdfcairo}.
+    \item \textbf{Pembangkitan Makro Aman (\texttt{bangkit\_nilai.py}):} Mengubah nilai pada \texttt{stat.json} menjadi makro \verb|\newcommand| di \texttt{nilai.tex}.
+    \item \textbf{Kompilasi \LaTeX{} Aman (\texttt{kompilasi\_aman.py}):} Mengompilasi \texttt{laporan.tex} dua kali di direktori sementara dengan parameter \texttt{-no-shell-escape -interaction=nonstopmode -halt-on-error} dan batas waktu default \texttt{timeout\_s = 60}~detik per eksekusi.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{dok/tangkapan_dasbor/06_m7_pdf_report.png}
+\caption{Tampilan tab \textit{Automated PDF Report (M7)} pada \textit{dashboard} web yang memungkinkan unduhan PDF, \texttt{stat.json}, dan bundel \texttt{.zip} (sumber: \texttt{dok/tangkapan\_dasbor/06\_m7\_pdf\_report.png}).}
+\label{fig:m7-pdf}
+\end{figure}
+
+\subsection{\textit{Reproducibility} dan Verifikasi Hash SHA-256}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}L{5.6cm}L{10.2cm}@{}}
+\toprule
+Artefak & Nilai Verifikasi \\
+\midrule
+Versi pembangkit laporan & \VersiPembangkit \\
+Baris query (penerimaan / offline / inferensi / latensi / OTA) & \BarisPenerimaan{} / \BarisEpisode{} / \BarisInferensi{} / \BarisLatensi{} / \BarisOta \\
+SHA-256 \texttt{hasil/stat.json} & \texttt{\scriptsize \StatSha} \\
+SHA-256 \texttt{hasil/laporan\_20261217.pdf} & \texttt{\scriptsize \LapTujuhBelasSha} \\
+SHA-256 \texttt{hasil/laporan\_20261218.pdf} & \texttt{\scriptsize \LapDelapanBelasSha} \\
+\bottomrule
+\end{tabular}
+\caption{Rekam jejak integritas SHA-256 artefak pelaporan pada repositori.}
+\end{table}
+
+\subsection{Pencegahan Injeksi \LaTeX}
+
+Keamanan kompilasi ditegakkan melalui tiga lapisan pada \texttt{bangkit\_nilai.py} dan \texttt{kompilasi\_aman.py}: (1) penyaringan karakter memakai \textit{allowlist} serta penetralan pola perintah shell (\verb|$(...)|, \textit{backtick}, \verb|\write18|, \verb|\input|, \verb|\include|) menjadi \texttt{[DISARING]}, diikuti \textit{escaping} 10 karakter khusus \LaTeX{} (\verb|\|, \verb|&|, \verb|%|, \verb|$|, \verb|#|, \verb|_|, \verb|{|, \verb|}|, \verb|~|, \verb|^|); (2) penonaktifan eksekusi shell melalui flag \texttt{-no-shell-escape}; serta (3) kompilasi terisolasi di direktori sementara (\texttt{tempfile.TemporaryDirectory}) dengan batas waktu.
+
+% =====================================================================
+% 9. PENGUJIAN DAN VALIDASI
+% =====================================================================
+\section{Pengujian dan Validasi}
+
+\subsection{Suite Pengujian Otomatis (\texttt{tests/test\_wajib\_5c.py})}
+
+Pengujian otomatis diimplementasikan menggunakan \texttt{pytest} dalam 7 fungsi uji utama yang mencakup 24 kode uji matriks wajib Kelas 5C:
+
+\begin{lstlisting}[language=bash,caption={Perintah menjalankan pengujian otomatis Kelas 5C}]
+python -m pytest -v tests/test_wajib_5c.py
+\end{lstlisting}
+
+\small
+\begin{longtable}{@{}L{5.9cm}L{9.8cm}@{}}
+\toprule
+Fungsi Uji \texttt{pytest} & Cakupan Kode Uji \\
+\midrule
+\endhead
+\texttt{test\_ingestion\_rules\_v1\_to\_v8} & Validasi \texttt{T-ING-01} s.d. \texttt{T-ING-05} (\texttt{json\_tidak\_sah}, \texttt{versi\_tidak\_dikenal}, \texttt{medan\_hilang}, \texttt{id\_tidak\_cocok}, \texttt{terlalu\_besar}) serta penandaan V8. \\
+\midrule
+\texttt{test\_database\_constraints\_and\_filters} & Validasi \texttt{T-DB-01} s.d. \texttt{T-DB-03} (\textit{unique constraint} deduplikasi, penyimpanan penanda \texttt{synthetic}, dan penyaringan laporan). \\
+\midrule
+\texttt{test\_mqtt\_dedup\_acl\_lwt\_and\_ota\_e2e} & Validasi \texttt{T-MQTT-04} dan \texttt{T-OTS-01} s.d. \texttt{T-OTS-03} (deduplikasi QoS 1, pembatasan ACL, LWT, manifest dan siklus OTA \textit{end-to-end}). \\
+\midrule
+\texttt{test\_dashboard\_api\_d1\_to\_d6} & Validasi \texttt{T-DSH-01} s.d. \texttt{T-DSH-03} (API status 3 \textit{state} D1, sumber versi firmware D2, serta progres OTA dan deteksi \textit{stall} D4). \\
+\midrule
+\texttt{test\_statistics\_report\_pipeline\_and\_security} & Validasi \texttt{T-STA-01} s.d. \texttt{T-STA-03}, \texttt{T-REP-01} s.d. \texttt{T-REP-02}, serta \texttt{T-SEC-01} s.d. \texttt{T-SEC-03} (6 kelompok statistik, \textit{pipeline} satu perintah, konsistensi SHA-256, dan anti-injeksi \LaTeX). \\
+\midrule
+\texttt{test\_sec04\_no\_credentials\_in\_repo} & Validasi \texttt{T-SEC-04} (pemindaian repositori terhadap kata sandi, token, URL database, maupun kunci privat). \\
+\midrule
+\texttt{test\_postgres\_supabase\_compatibility} & Verifikasi kompatibilitas skema dan sintaks \texttt{skema\_postgres.sql} terhadap SQLite. \\
+\bottomrule
+\caption{Pemetaan 7 fungsi \texttt{pytest} pada \texttt{tests/test\_wajib\_5c.py} terhadap 24 kode pengujian Kelas 5C.}
+\end{longtable}
+\normalsize
+
+% =====================================================================
+% 10. KESIMPULAN DAN REKOMENDASI
+% =====================================================================
+\section{Kesimpulan dan Rekomendasi}
+
+\subsection{Kesimpulan}
+
+Platform IoT Kelas 5C telah mengintegrasikan broker MQTT (Mosquitto lokal dan EMQX Cloud Serverless TLS dengan ACL per klien), layanan \textit{ingestion} bervalidasi V1-V8 dengan isolasi \textit{dead-letter}, penyimpanan ganda SQLite WAL dan Supabase PostgreSQL (10 tabel), \textit{deployment} pada Railway, \textit{dashboard} pemantauan online 7 panel (D1-D7) dan tab laporan (M7), server OTA berbasis \textit{chunk} 512~byte dengan \textit{state machine} 10 \textit{state}, serta \textit{pipeline} pelaporan PDF otomatis berbasis \texttt{gnuplot} dan \texttt{pdflatex -no-shell-escape}. Pada periode observasi (\texttt{synthetic = 0}), tercatat rata-rata waktu online \RataProporsiDaring\%, laju penolakan \LajuPenolakan\%, laju duplikat \LajuDuplikat\%, latensi median \LatensiMedian{} ms (P95 \LatensiP{} ms, maksimum \LatensiMax{} ms), satu \textit{campaign} OTA \texttt{CONFIRMED} dan satu \texttt{ROLLED\_BACK}, serta perbedaan latensi antarperangkat yang signifikan secara statistik ($p_{\mathrm{adj}} = \UjiPHolm$, Cliff's $\delta = \UjiCliffsDelta$).
+
+\subsection{Rekomendasi Pengembangan Lanjutan}
+
+\begin{enumerate}
+    \item Melaksanakan sesi uji integrasi penuh (\texttt{I1}-\texttt{I6}) dengan perangkat fisik bersama Kelas 5A dengan berita acara resmi (\texttt{kontrak/berita\_acara\_integrasi.md}) serta memperpanjang periode observasi minimal beberapa hari kerja.
+    \item Mengaktifkan \textit{persistent volume} untuk penyimpanan file \texttt{.bin} di Railway serta menerapkan autentikasi berbasis sertifikat (mTLS) untuk lingkungan produksi.
+    \item Memeriksa kebijakan \textit{Row Level Security} (RLS) pada seluruh tabel Supabase dan mempertimbangkan pemindahan database ke \textit{region} Asia.
+    \item Menambahkan kanal notifikasi otomatis (misalnya Telegram atau email) untuk alarm tingkat \texttt{critical} dan kegagalan OTA, serta mempertimbangkan pembaruan \textit{WebSocket} untuk menggantikan \textit{polling} 3000~ms.
+\end{enumerate}
+
+% =====================================================================
+% 11. PERNYATAAN INTEGRITAS
+% =====================================================================
+\section{Pernyataan Integritas}
+
+Kami yang bertanda tangan di bawah ini menyatakan bahwa:
+\begin{enumerate}
+    \item \textbf{Pembagian Kerja (sesuai \texttt{README.md} repositori):}
+    \begin{itemize}
+        \item \textbf{Evan Javier Firdausi Malik (2042241010):} Arsitektur MQTT, konfigurasi ACL EMQX Cloud, layanan \textit{ingestion} (V1-V8), dan \textit{deployment} cloud.
+        \item \textbf{Mahendra Dwi Fahreza (2042241023):} Database (Supabase PostgreSQL / SQLite WAL), server OTA, \textit{dashboard} web (D1-D7), dan \textit{pipeline} pelaporan PDF otomatis (M7).
+    \end{itemize}
+    \item \textbf{Keterlacakan Angka:} Seluruh nilai statistik dan grafik pada Bagian~\ref{sec:hasil} disuntikkan secara otomatis melalui makro \texttt{hasil/nilai.tex} dan \texttt{hasil/tabel.tex} yang bersumber dari \texttt{hasil/stat.json} (SHA-256 terverifikasi) dan file grafik vektor \texttt{gnuplot} (\texttt{hasil/gbr/*.pdf}), tanpa pengetikan angka manual maupun penggunaan screenshot \textit{dashboard} sebagai grafik statistik. Jumlah \textit{record} Supabase pada Bagian~\ref{sec:database} dibaca dari screenshot \textit{Table Editor} dan tidak termasuk dalam perhitungan statistik.
+    \item \textbf{Transparansi Butir Belum Selesai:} Uji integrasi fisik \texttt{I1}-\texttt{I6} dengan perangkat ESP32 Kelas 5A dan uji beban skala besar belum dilaksanakan, sehingga hasil pada laporan ini tidak dimaksudkan sebagai hasil pengujian tersebut. Status setiap butir dicatat pada berita acara di Lampiran C (halaman~\pageref{lamp:ba}).
+    \item \textbf{Kebijakan Tanpa Kredensial:} Repositori, file template konfigurasi (\texttt{.env.contoh}, \texttt{konfigurasi.contoh.yaml}, \texttt{acl.conf.contoh}), kode sumber, dan riwayat Git tidak menyimpan kata sandi, token, URL database, maupun kunci privat asli (diverifikasi oleh \texttt{test\_sec04\_no\_credentials\_in\_repo}).
+\end{enumerate}
+
+\vspace{0.8cm}
+\noindent\begin{minipage}{\textwidth}
+\setlength{\parindent}{0pt}
+\noindent
+Surabaya, 20 Desember 2026
+
+\vspace{1.4cm}
+\noindent
+\begin{tabular}{@{}p{7.5cm}p{7.5cm}@{}}
+\includegraphics[height=2.1cm]{dok/ttd/ttd_evan.png} & \includegraphics[height=1.9cm]{dok/ttd/ttd_mahendra.png} \\
+Evan Javier Firdausi Malik & Mahendra Dwi Fahreza \\
+NIM: 2042241010 & NIM: 2042241023
+\end{tabular}
+\end{minipage}
+
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{dok/referensi}
+
+% =====================================================================
+% LAMPIRAN
+% =====================================================================
+\newpage
+\section*{Lampiran A: Struktur Repositori}
+\addcontentsline{toc}{section}{Lampiran A: Struktur Repositori}
+
+\begin{lstlisting}[language=bash,caption={Struktur direktori repositori iot\_pjbl-main}]
+iot_pjbl-main/
+|-- alat_bantu/               # jalankan_platform.py, simulator_5a.py
+|-- dok/
+|   |-- dat/                  # 01_*.dat .. 06_*.dat
+|   |-- gnuplot/              # 01_*.gp .. 06_*.gp
+|   |-- tangkapan_dasbor/     # dashboard, EMQX ACL, Supabase, Railway
+|   |-- ttd/                  # tanda tangan perwakilan 5A dan 5C
+|   |-- laporan.tex / .pdf
+|   `-- referensi.bib
+|-- hasil/
+|   |-- dat/                  # agregasi.json dan file *.dat
+|   |-- gbr/                  # 01_*.pdf .. 06_*.pdf (output gnuplot)
+|   |-- laporan_20261217.pdf (+ .sha256)
+|   |-- laporan_20261218.pdf (+ .sha256)
+|   |-- penghitung_penerimaan.csv
+|   |-- registri_firmware.csv
+|   |-- stat.json (+ .sha256)
+|   `-- surat_mati_contoh.csv
+|-- kontrak/                  # kontrak_mqtt_v1.0.md, kontrak_ota_v1.0.md,
+|                             # berita_acara_integrasi.md
+|-- laporan_otomatis/
+|   |-- gnuplot/              # 6 skrip .gp
+|   |-- query/                # 6 query .sql
+|   |-- templat/              # laporan.tex, nilai_contoh.tex
+|   |-- tools/                # agregasi, statistik, bangkit_nilai, kompilasi_aman
+|   |-- jalankan.sh
+|   `-- jalankan_rantai.py
+|-- platform/
+|   |-- basisdata/            # db.py, skema.sql, skema_postgres.sql, migrasi/
+|   |-- broker/               # acl.conf.contoh, broker_lokal.py, mosquitto.conf
+|   |-- dasbor/               # app.py, static/(index.html, app.js, styles.css)
+|   |-- ingestion/            # ingestor.py, validator.py
+|   |-- ota_server/           # chunker.py, manifes.py, monitor.py, registri.py
+|   `-- skema/                # muatan_v1.0.json
+|-- tests/                    # test_wajib_5c.py
+|-- Dockerfile
+|-- railway.toml
+|-- render.yaml
+|-- requirements.txt
+`-- README.md
+\end{lstlisting}
+
+
+\frenchspacing
+
+\clearpage
+\phantomsection
+\section*{Lampiran B: Kontrak Manifes dan Protokol OTA v1.0}
+\label{lamp:ota}
+\addcontentsline{toc}{section}{Lampiran B: Kontrak Manifes dan Protokol OTA v1.0}
+
+Lampiran ini memuat isi \texttt{kontrak/kontrak\_ota\_v1.0.md} sesuai naskah yang dibekukan pada M2. Nilai hash, ukuran, dan \texttt{data\_b64} pada JSON merupakan contoh format, bukan data firmware aktual.
+
+
+\textbf{Status:} Beku (\texttt{v1.0}) --- Protokol Over-The-Air antara \textbf{Server OTA 5C} dan \textbf{Agen OTA 5A}.
+
+
+\needspace{6cm}\subsection*{1. Alur Protokol OTA (10 Keadaan)}
+Mesin keadaan (\textit{state machine}) OTA yang dipantau pada topik \texttt{iot5/\allowbreak \{tenant\}/\allowbreak \{device\_id\}/\allowbreak ota/\allowbreak status}:
+
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item \texttt{IDLE} --- Perangkat siap menerima tawaran OTA.
+\item \texttt{OFFERED} --- Server 5C menerbitkan \texttt{ota/\allowbreak offer}; perangkat menerima dan memeriksa versi/ruang partisi.
+\item \texttt{DOWNLOADING} --- Server 5C mengirim potongan \texttt{ota/\allowbreak chunk} dengan laju terkendali; perangkat menulis ke partisi OTA dan mengirim \texttt{ota/\allowbreak ack}.
+\item \texttt{VERIFYING} --- Seluruh potongan diterima; perangkat memverifikasi total ukuran (\texttt{fw\_size\_byte}) dan hash SHA-256 (\texttt{fw\_sha256}).
+\item \texttt{READY\_TO\_BOOT} --- Verifikasi lulus; partisi boot berikutnya ditandai.
+\item \texttt{REBOOTING} --- Perangkat memulai ulang ke firmware baru.
+\item \texttt{SELF\_TEST} --- Perangkat menjalankan uji mandiri awal pasca-booting.
+\item \texttt{CONFIRMED} --- Uji mandiri lulus, firmware baru dikonfirmasi permanen (ditandai valid di bootloader) dan \texttt{telemetry/\allowbreak *} melaporkan \texttt{fw\_version} baru.
+\item \texttt{FAILED} --- Gagal unduh, gagal hash, timeout, atau ditolak sebelum boot.
+\item \texttt{ROLLED\_BACK} --- Boot atau \texttt{SELF\_TEST} gagal; perangkat otomatis kembali ke partisi firmware sebelumnya dan melaporkan keadaan \texttt{ROLLED\_BACK}.
+
+\end{enumerate}
+
+\needspace{6cm}\subsection*{2. Format Manifes Penawaran (\texttt{ota/\allowbreak offer} --- 5C $\rightarrow$ 5A, QoS 1)}
+Topik: \texttt{iot5/\allowbreak \{tenant\}/\allowbreak \{device\_id\}/\allowbreak ota/\allowbreak offer}
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+{
+  "schema_version": "1.0",
+  "campaign_id": "cmp-20261217-001",
+  "device_id": "esp32-node-01",
+  "tenant": "kelas5",
+  "fw_version": "1.1.0",
+  "fw_version_code": 10100,
+  "fw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "fw_size_byte": 4096,
+  "chunk_size_byte": 512,
+  "chunk_count": 8,
+  "chunk_encoding": "base64",
+  "min_fw_version_code": 0,
+  "allow_downgrade": false,
+  "timeout_unduh_s": 120,
+  "timeout_self_test_s": 60,
+  "ts": "2026-12-17T10:05:00Z",
+  "catatan": "Perbaikan kalibrasi sensor suhu dan patch stabilitas MQTT"
+}
+\end{lstlisting}
+
+
+\needspace{6cm}\subsection*{3. Format Potongan Biner (\texttt{ota/\allowbreak chunk} --- 5C $\rightarrow$ 5A, QoS 1)}
+Topik: \texttt{iot5/\allowbreak \{tenant\}/\allowbreak \{device\_id\}/\allowbreak ota/\allowbreak chunk}
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+{
+  "schema_version": "1.0",
+  "campaign_id": "cmp-20261217-001",
+  "device_id": "esp32-node-01",
+  "chunk_index": 0,
+  "chunk_count": 8,
+  "chunk_size_byte": 512,
+  "chunk_sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "data_b64": "AQIDBAUGBwgJCgsMDQ4PEA==",
+  "ts": "2026-12-17T10:05:01Z"
+}
+\end{lstlisting}
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item \texttt{chunk\_index} dimulai dari \texttt{0} hingga \texttt{chunk\_count - 1}.
+\item \texttt{chunk\_sha256} dihitung dari \textbf{byte mentah} potongan sebelum di-encode ke Base64.
+\item Total ukuran pesan JSON \texttt{ota/\allowbreak chunk} dijaga di bawah \texttt{4096} byte (default \texttt{chunk\_size\_byte = 512}).
+
+\end{itemize}
+
+\needspace{6cm}\subsection*{4. Format Status \& Konfirmasi dari Perangkat (5A $\rightarrow$ 5C, QoS 1)}
+
+\subsubsection*{\texttt{ota/\allowbreak status}}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+{
+  "schema_version": "1.0",
+  "device_id": "esp32-node-01",
+  "tenant": "kelas5",
+  "msg_id": "ota-st-0001",
+  "ts": "2026-12-17T10:05:02Z",
+  "ts_sync": true,
+  "mode": "live",
+  "synthetic": false,
+  "fw_version": "1.0.0",
+  "campaign_id": "cmp-20261217-001",
+  "state": "DOWNLOADING",
+  "chunks_received": 3,
+  "chunk_total": 8,
+  "error_code": null,
+  "error_message": null
+}
+\end{lstlisting}
+
+\subsubsection*{\texttt{ota/\allowbreak ack}}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+{
+  "schema_version": "1.0",
+  "device_id": "esp32-node-01",
+  "tenant": "kelas5",
+  "msg_id": "ota-ack-0000",
+  "ts": "2026-12-17T10:05:01Z",
+  "ts_sync": true,
+  "mode": "live",
+  "synthetic": false,
+  "fw_version": "1.0.0",
+  "campaign_id": "cmp-20261217-001",
+  "chunk_index": 0,
+  "status": "ok"
+}
+\end{lstlisting}
+Nilai \texttt{status}: \texttt{"ok"} (diterima \& hash cocok), \texttt{"nack"} (potongan hilang/timeout), \texttt{"hash\_mismatch"} (SHA-256 potongan tidak cocok; server akan mengirim ulang potongan terkait).
+
+
+\clearpage
+\phantomsection
+\section*{Lampiran C: Berita Acara Uji Integrasi Kelas 5A dan 5C}
+\label{lamp:ba}
+\addcontentsline{toc}{section}{Lampiran C: Berita Acara Uji Integrasi Kelas 5A dan 5C}
+
+
+\noindent\textbf{Kode Uji:} \texttt{I1 / I2 / I3 / I4 / I5 / I6} (rekap seluruh butir)\\
+\textbf{Tanggal \& Waktu:} \texttt{2026-12-20}, rekaman bukti pukul \texttt{03:34 - 17:05 WIB}\\
+\textbf{Perwakilan Kelas 5A:} Ghani Raihan Syakir / 2042241036 dan Natasya Tiara Regina / 2042241026\\
+\textbf{Perwakilan Kelas 5C:} Evan Javier Firdausi Malik / 2042241010 dan Mahendra Dwi Fahreza / 2042241023 (Kelompok 12)\\
+\textbf{Status dokumen:} Ditandatangani oleh perwakilan Kelas 5A dan Kelas 5C
+
+\needspace{6cm}\subsection*{1. Tujuan Pengujian}
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item \texttt{I1}: Sinkronisasi Kontrak MQTT \& OTA v1.0 pada broker uji (M2).
+\item \texttt{I2}: Telemetri \textit{end-to-end}, 3 \textit{state} perangkat, dan deduplikasi QoS 1 saat jaringan diputus (M5).
+\item \texttt{I3}: \textit{Campaign} OTA sukses \textit{end-to-end} hingga status \texttt{CONFIRMED} dan pembaruan \texttt{fw\_version} di telemetri (M6).
+\item \texttt{I4}: Uji kegagalan OTA \& \texttt{ROLLED\_BACK} / pencatatan riwayat \textit{campaign} gagal (M6).
+\item \texttt{I5}: Pembangkitan laporan PDF otomatis satu perintah dari data integrasi nyata (\texttt{synthetic: false}) (M7).
+\item \texttt{I6}: Uji ketahanan \& pemulihan sistem penuh (M8).
+
+\end{itemize}
+\needspace{6cm}\subsection*{2. Kondisi \& Konfigurasi Uji}
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item Broker MQTT: \texttt{c4af829a.ala.asia-southeast1.\allowbreak emqxsl.com:8883} (TLS: Ya)
+\item Tenant \& Device ID teruji: \texttt{g02-g12 / g02-b01} (broker uji); \texttt{kelas5 / esp32-node-01, esp32-node-02} (data observasi platform)
+\item Versi kontrak: \texttt{v1.0}
+\item Database: Supabase PostgreSQL
+\item Deployment platform: Railway, service \texttt{iot\_project}
+
+\end{itemize}
+\needspace{6cm}\subsection*{3. Hasil Pengamatan \& Bukti}
+
+Arti status: \textbf{LULUS} = ekspektasi terpenuhi dan ada bukti; \textbf{SEBAGIAN} = hanya sebagian ekspektasi yang terbukti; \textbf{GAGAL} = hasil tidak sesuai ekspektasi; \textbf{BELUM DIUJI} = belum ada bukti pengujian.
+
+{\footnotesize
+\begin{longtable}{@{}L{0.8cm}L{3.0cm}L{5.1cm}L{2.2cm}L{3.5cm}@{}}
+\toprule
+\textbf{Butir} & \textbf{Ekspektasi} & \textbf{Hasil Aktual} & \textbf{Status} & \textbf{File Bukti} \\
+\midrule
+\endhead
+I1.1 & ACL broker membatasi topik perangkat & \texttt{g02-b01} memiliki 9 izin; publish ke \texttt{ota/\allowbreak offer} dan \texttt{ota/\allowbreak chunk} diatur Deny, dan topik lain ditutup aturan \texttt{\#} & LULUS (konfigurasi) & \texttt{dok/\allowbreak tangkapan\_dasbor/\allowbreak emqx\_acl\_g02\_b01\_1.jpg}, \texttt{emqx\_acl\_g02\_b01\_2.jpg} \\
+\midrule
+I1.2 & Payload perangkat sesuai Kontrak MQTT v1.0 & 6 payload \texttt{g02-b01} ditolak: 4 \texttt{state/\allowbreak online} tanpa field \texttt{online}, 1 \texttt{state/\allowbreak online} kosong, 1 \texttt{telemetry/\allowbreak inference} tanpa field \texttt{label} & GAGAL & \texttt{dok/\allowbreak tangkapan\_dasbor/\allowbreak 09\_supabase\_surat\_mati.jpg} \\
+\midrule
+I2.1 & Telemetri sampai ke database dan dashboard & 2 record \texttt{telemetry/\allowbreak inference} dari \texttt{g02-b01} terlihat di Supabase; record yang tampil di dashboard bermode \texttt{replay (synthetic)} & SEBAGIAN & \texttt{dok/\allowbreak tangkapan\_dasbor/\allowbreak 08\_supabase\_telemetri.jpg}, \texttt{live\_table\_g02\_b01.jpg} \\
+\midrule
+I2.2 & 3 state perangkat (online, shutdown, will) terdeteksi & Dashboard menampilkan \texttt{OFFLINE (Shutdown)}; tidak ada episode \texttt{will} yang tercatat & SEBAGIAN & \texttt{dok/\allowbreak tangkapan\_dasbor/\allowbreak 01\_live\_monitor\_overview.png}, \texttt{hasil/\allowbreak stat.json} \\
+\midrule
+I2.3 & Duplikat QoS 1 dibuang saat jaringan diputus & 90 duplikat tercatat di dashboard; pemutusan jaringan pada perangkat fisik belum dilakukan & SEBAGIAN & \texttt{dok/\allowbreak tangkapan\_dasbor/\allowbreak 01\_live\_monitor\_overview.png} \\
+\midrule
+I3 & Campaign OTA mencapai \texttt{CONFIRMED} dan \texttt{fw\_version} berubah & 1 campaign \texttt{CONFIRMED} tercatat pada data observasi; belum ada bukti pada ESP32 fisik maupun perubahan \texttt{fw\_version} di telemetri & SEBAGIAN & \texttt{hasil/\allowbreak stat.json} \\
+\midrule
+I4 & Kegagalan OTA memicu \texttt{ROLLED\_BACK} dan tercatat & 1 campaign \texttt{ROLLED\_BACK} tercatat pada data observasi; belum ada bukti rollback bootloader pada ESP32 fisik & SEBAGIAN & \texttt{hasil/\allowbreak stat.json} \\
+\midrule
+I5 & Laporan PDF dibuat satu perintah dari data integrasi nyata & Laporan 17 dan 18 Desember 2026 sudah dibuat beserta SHA-256, tetapi belum memakai data sesi integrasi dengan perangkat fisik 5A & SEBAGIAN & \texttt{hasil/\allowbreak laporan\_20261217.pdf}, \texttt{hasil/\allowbreak laporan\_20261218.pdf} \\
+\midrule
+I6 & Sistem pulih setelah gangguan penuh & Belum dilaksanakan & BELUM DIUJI & - \\
+\bottomrule
+\end{longtable}}
+
+\textbf{Tindak lanjut}
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item Kelas 5A memperbaiki payload \texttt{state/\allowbreak online} (field \texttt{online}) dan \texttt{telemetry/\allowbreak inference} (field \texttt{label}), lalu \texttt{I1.2} diuji ulang.
+\item \texttt{I2}, \texttt{I3}, dan \texttt{I4} diulang memakai ESP32 fisik dengan \texttt{mode: live} dan \texttt{synthetic: false}.
+\item \texttt{I5} dijalankan dari data sesi tersebut, kemudian \texttt{I6} dilaksanakan.
+
+
+\end{enumerate}
+\subsection*{4. Tanda Tangan Persetujuan}
+\noindent\begin{minipage}{\textwidth}
+\setlength{\parindent}{0pt}
+\centering
+\begin{tabular}{@{}C{7.6cm}C{7.6cm}@{}}
+\multicolumn{2}{c}{\textbf{Perwakilan Kelas 5A}} \\[0.2cm]
+\includegraphics[width=3.8cm]{dok/ttd/ttd_ghani.png} & \includegraphics[height=1.9cm]{dok/ttd/ttd_natasya.png} \\
+Ghani Raihan Syakir & Natasya Tiara Regina \\
+NIM: 2042241036 & NIM: 2042241026 \\[0.7cm]
+\multicolumn{2}{c}{\textbf{Perwakilan Kelas 5C}} \\[0.2cm]
+\includegraphics[height=1.9cm]{dok/ttd/ttd_evan.png} & \includegraphics[height=1.7cm]{dok/ttd/ttd_mahendra.png} \\
+Evan Javier Firdausi Malik & Mahendra Dwi Fahreza \\
+NIM: 2042241010 & NIM: 2042241023
+\end{tabular}
+\end{minipage}
+
+\end{document}

@@ -1,0 +1,262 @@
+{
+  "jumlah_baris_kueri": {
+    "episode_luring": 1,
+    "inferensi": 30,
+    "latensi": 30,
+    "ota_baris": 6,
+    "penerimaan": 4
+  },
+  "kelompok_1_penerimaan": {
+    "laju_duplikat_persen": 2.63,
+    "laju_penolakan_persen": 2.63,
+    "per_jam": [
+      {
+        "diterima": 30,
+        "ditolak": 1,
+        "duplikat": 1,
+        "jam_utc": "2026-12-17T15:00:00+07:00"
+      },
+      {
+        "diterima": 6,
+        "ditolak": 0,
+        "duplikat": 0,
+        "jam_utc": "2026-12-17T16:00:00+07:00"
+      }
+    ],
+    "per_perangkat": [
+      {
+        "device_id": "esp32-node-01",
+        "diterima": 20,
+        "ditolak": 1,
+        "duplikat": 1,
+        "laju_penolakan_persen": 4.55
+      },
+      {
+        "device_id": "esp32-node-02",
+        "diterima": 16,
+        "ditolak": 0,
+        "duplikat": 0,
+        "laju_penolakan_persen": 0.0
+      }
+    ],
+    "total_diterima": 36,
+    "total_ditolak": 1,
+    "total_duplikat": 1,
+    "total_masuk": 38
+  },
+  "kelompok_2_ketersediaan": {
+    "durasi_jendela_detik": 86399.0,
+    "per_perangkat": [
+      {
+        "device_id": "esp32-node-01",
+        "episode_shutdown": 1,
+        "episode_will": 0,
+        "jumlah_episode_luring": 1,
+        "proporsi_daring_persen": 99.65,
+        "total_detik_luring": 300.0
+      },
+      {
+        "device_id": "esp32-node-02",
+        "episode_shutdown": 0,
+        "episode_will": 0,
+        "jumlah_episode_luring": 0,
+        "proporsi_daring_persen": 100.0,
+        "total_detik_luring": 0.0
+      }
+    ],
+    "rata_proporsi_daring_persen": 99.83
+  },
+  "kelompok_3_inferensi": {
+    "frekuensi_label": {
+      "anomali": 9,
+      "normal": 21
+    },
+    "jumlah_di_luar_rentang": 0,
+    "jumlah_sampel": 30,
+    "ringkasan_lima_angka_nilai": {
+      "max": 32.2,
+      "median": 29.1,
+      "min": 25.0,
+      "q1": 27.85,
+      "q3": 30.35
+    }
+  },
+  "kelompok_4_latensi": {
+    "cdf": [
+      {
+        "cdf": 0.0333,
+        "latensi_ms": 22.0
+      },
+      {
+        "cdf": 0.0667,
+        "latensi_ms": 23.1
+      },
+      {
+        "cdf": 0.1,
+        "latensi_ms": 24.2
+      },
+      {
+        "cdf": 0.1333,
+        "latensi_ms": 25.3
+      },
+      {
+        "cdf": 0.1667,
+        "latensi_ms": 26.4
+      },
+      {
+        "cdf": 0.2,
+        "latensi_ms": 27.5
+      },
+      {
+        "cdf": 0.2333,
+        "latensi_ms": 28.6
+      },
+      {
+        "cdf": 0.2667,
+        "latensi_ms": 29.7
+      },
+      {
+        "cdf": 0.3,
+        "latensi_ms": 30.8
+      },
+      {
+        "cdf": 0.3333,
+        "latensi_ms": 31.9
+      },
+      {
+        "cdf": 0.3667,
+        "latensi_ms": 33.0
+      },
+      {
+        "cdf": 0.4,
+        "latensi_ms": 34.1
+      },
+      {
+        "cdf": 0.4333,
+        "latensi_ms": 35.2
+      },
+      {
+        "cdf": 0.4667,
+        "latensi_ms": 36.3
+      },
+      {
+        "cdf": 0.5,
+        "latensi_ms": 37.4
+      },
+      {
+        "cdf": 0.5333,
+        "latensi_ms": 40.0
+      },
+      {
+        "cdf": 0.5667,
+        "latensi_ms": 41.5
+      },
+      {
+        "cdf": 0.6,
+        "latensi_ms": 43.0
+      },
+      {
+        "cdf": 0.6333,
+        "latensi_ms": 44.5
+      },
+      {
+        "cdf": 0.6667,
+        "latensi_ms": 46.0
+      },
+      {
+        "cdf": 0.7,
+        "latensi_ms": 47.5
+      },
+      {
+        "cdf": 0.7333,
+        "latensi_ms": 49.0
+      },
+      {
+        "cdf": 0.7667,
+        "latensi_ms": 50.5
+      },
+      {
+        "cdf": 0.8,
+        "latensi_ms": 52.0
+      },
+      {
+        "cdf": 0.8333,
+        "latensi_ms": 53.5
+      },
+      {
+        "cdf": 0.8667,
+        "latensi_ms": 55.0
+      },
+      {
+        "cdf": 0.9,
+        "latensi_ms": 56.5
+      },
+      {
+        "cdf": 0.9333,
+        "latensi_ms": 58.0
+      },
+      {
+        "cdf": 0.9667,
+        "latensi_ms": 59.5
+      },
+      {
+        "cdf": 1.0,
+        "latensi_ms": 61.0
+      }
+    ],
+    "jumlah_sampel": 30,
+    "max_ms": 61.0,
+    "median_ms": 38.7,
+    "p95_ms": 58.825
+  },
+  "kelompok_5_ota": {
+    "aktif": 0,
+    "berhasil": 1,
+    "gagal": 0,
+    "jumlah_sasaran": 2,
+    "lama_rata_per_keadaan_detik": {
+      "DOWNLOADING": 8.0,
+      "OFFERED": 0.0,
+      "VERIFYING": 4.0
+    },
+    "rollback": 1
+  },
+  "kelompok_6_pembandingan": {
+    "ci_95_atas_ms": -14.1,
+    "ci_95_bawah_ms": -27.5,
+    "hipotesis_alternatif": "H1: Distribusi latensi esp32-node-01 berbeda dari esp32-node-02",
+    "hipotesis_nol": "H0: Distribusi latensi esp32-node-01 sama dengan esp32-node-02",
+    "jumlah_pembandingan": 1,
+    "metode": "Mann-Whitney U (koreksi Holm-Bonferroni)",
+    "p_value": 3e-06,
+    "p_value_holm": 3e-06,
+    "per_perangkat_ringkas": [
+      {
+        "device_id": "esp32-node-01",
+        "iqr_ms": 7.7,
+        "median_ms": 29.7,
+        "n": 15
+      },
+      {
+        "device_id": "esp32-node-02",
+        "iqr_ms": 10.5,
+        "median_ms": 50.5,
+        "n": 15
+      }
+    ],
+    "perangkat_a": "esp32-node-01",
+    "perangkat_b": "esp32-node-02",
+    "selisih_median_ms": -20.8,
+    "uji_normalitas_shapiro_p": [
+      0.75453,
+      0.75453
+    ],
+    "uji_varians_levene_p": 0.1781,
+    "ukuran_efek_cliffs_delta": -1.0
+  },
+  "periode": {
+    "akhir": "2026-12-18T06:59:59.000+07:00",
+    "awal": "2026-12-17T07:00:00.000+07:00"
+  },
+  "versi_pembangkit": "1.0.0"
+}
